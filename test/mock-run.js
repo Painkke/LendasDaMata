@@ -1,0 +1,149 @@
+// Roda a cena do Phaser com um Phaser "falso" para pegar erros de código e de fluxo.
+const vm = require('vm');
+const fs = require('fs');
+
+function mock() {
+  const fn = function () { return proxy; };
+  const proxy = new Proxy(fn, {
+    get(t, k) {
+      if (k === Symbol.toPrimitive) return () => 0;
+      if (k === 'then') return undefined;
+      if (k === 'width' || k === 'height' || k === 'displayHeight' || k === 'fillAlpha') return 10;
+      return proxy;
+    },
+    apply() { return proxy; },
+    construct() { return proxy; },
+  });
+  return proxy;
+}
+
+const handlers = {};
+let gameObjects = 0;
+class Scene {
+  constructor() {
+    this.add = new Proxy({}, { get: () => (...a) => { gameObjects++; return mock(); } });
+    this.make = mock(); this.load = mock(); this.tweens = mock(); this.events = mock();
+    this.anims = mock();
+    this.time = { now: 0, delayedCall: (d, f) => f && f() };
+    const tx = new Set();
+    this.textures = { exists: k => tx.has(k), addImage: k => tx.add(k), generate: k => tx.add(k), addSpriteSheet: k => tx.add(k), createCanvas: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), fillRect() {} }), refresh() {} }) };
+    this.cameras = { main: mock(), add: () => mock() };
+    this.scale = { width: 390, height: 800, on() {}, off() {} };
+    this.scene = { restart: () => { this.restarted = true; } };
+    const keyObj = { isDown: false };
+    this.input = {
+      addPointer() {},
+      on: (ev, f) => { handlers[ev] = f; },
+      keyboard: { addKeys: () => new Proxy({}, { get: () => keyObj }), on: (ev, f) => { handlers['key_' + ev] = f; } },
+    };
+  }
+}
+const Phaser = { Scene, Game: function (cfg) { this.cfg = cfg; }, Math: { Clamp: (v, a, b) => Math.max(a, Math.min(b, v)) }, BlendModes: { ADD: 1 }, Scale: { RESIZE: 0 }, AUTO: 0 };
+
+const ctx = { window: {}, Phaser, console, Math, Map, Set, Object, Array, String, Number, Date, Promise, setTimeout, JSON };
+ctx.window = ctx; ctx.globalThis = ctx;
+vm.createContext(ctx);
+for (const f of ['src/sheets.js', 'src/decor.js', 'src/audio.js', 'src/art.js', 'src/logic.js', 'src/game.js']) vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f });
+
+ctx.LM_IMAGES = Object.fromEntries(Object.keys(ctx.LM_SHEETS).map(k => [k, { width: 100, height: 100 }]));
+ctx.LM_PICIMG = Object.fromEntries(Object.keys(ctx.LM_PICS).map(k => [k, { width: 32, height: 32 }]));
+if (!ctx.LM_DECOR.length) ctx.LM_DECOR.push({ src: 'x', w: 40, h: 30, nome: 'arbusto', tipo: 'alto', peso: 2 }, { src: 'y', w: 20, h: 20, nome: 'cogumelo', tipo: 'chao', peso: 1, brilho: 0x38d0ff }, { src: 'z', w: 50, h: 50, nome: 'vitoria', tipo: 'rio', peso: 1 }, { src: 'w', w: 30, h: 60, nome: 'junco', tipo: 'margem', peso: 1 }, { src: 'v', w: 60, h: 30, nome: 'rabeta', tipo: 'canoa', peso: 0 });
+ctx.LM_DECORIMG = ctx.LM_DECOR.map(() => ({ width: 40, height: 40 }));
+const game = ctx.startLendas();
+const SceneCls = game.cfg.scene[0];
+
+const simSrc = fs.readFileSync(__dirname + '/sim.js', 'utf8').split('function run')[0].replace("const LM = require('../src/logic.js');", '');
+vm.runInContext(simSrc, ctx);
+
+let fails = 0;
+for (let seed = 1; seed <= 3; seed++) {
+  const sc = new SceneCls();
+  sc.preload(); sc.create();
+  if (sc.mode !== 'start' || !sc.painel) throw new Error('tela inicial não apareceu');
+  handlers.pointerdown({ x: 100, y: 400, id: 1 });
+  if (sc.mode !== 'play') throw new Error('não começou ao tocar');
+  // joystick
+  handlers.pointerdown({ x: 200, y: 500, id: 2 }); handlers.pointermove({ x: 240, y: 470, id: 2 });
+  const inp = sc.readInput();
+  if (!(inp.dx > 0 && inp.dy < 0)) throw new Error('joystick não funcionou: ' + JSON.stringify(inp));
+  handlers.pointerup({ id: 2 });
+  // pausa
+  sc.togglePause(); if (!sc.paused || !sc.painel) throw new Error('pausa não abriu'); sc.togglePause(); if (sc.paused) throw new Error('pausa não fechou');
+  sc.layout();
+  sc.S.player.maxHp = sc.S.player.hp = seed === 3 ? 30 : 400;   // seed 3 testa a derrota
+  sc.readInput = () => ctx.bot(sc.S);
+  let t = 0, levelups = 0, ended = false;
+  for (let f = 0; f < 60 * 460 && !ended; f++) {
+    t += 16.7; sc.update(t, 16.7);
+    if (sc.S.state === 'levelup') {
+      for (let k = 0; k < 40 && !sc.painel; k++) { t += 16.7; sc.update(t, 16.7); }   // o painel espera o brilho de subir de nível
+      if (!sc.painel) throw new Error('painel de nível não abriu');
+      levelups++;
+      if (levelups % 2) handlers.key_keydown({ code: 'Digit2' }); else sc.escolher(0);
+      if (sc.S.state === 'levelup' && sc.S.pending === 0) throw new Error('escolha não aplicou');
+    }
+    if (f === 600) sc.layout();
+    if (sc.mode === 'end') ended = true;
+    if (f === 900 && !sc.plSheet) throw new Error('Pescadora animada não foi usada');
+  }
+  console.log(`seed ${seed}: fim=${sc.S.state} t=${sc.S.t.toFixed(0)}s nivel=${sc.S.player.level} subidas=${levelups} objetos=${gameObjects} mapas: inimigos ${sc.maps.e.size}`);
+  if (sc.S.state === 'dead' || sc.S.state === 'win') { if (sc.mode !== 'end' || !sc.painel) { fails++; console.log('tela final não apareceu'); } sc.painel.objs; }
+}
+// armas novas e evoluídas desenhadas na tela (cada caso numa cena nova)
+{
+  const nova = () => { const sc = new SceneCls(); sc.preload(); sc.create(); handlers.pointerdown({ x: 100, y: 400, id: 1 }); return sc; };
+  let t = 0;                                    // o relógio só anda para frente, como no jogo de verdade
+  for (const grupo of [['zarabatana', 'poraque', 'jaci', 'curupira', 'tercado', 'rede'], ['arpao', 'boto', 'reza', 'lamparina', 'zarabatana', 'jaci']]) {
+    const sc = nova();
+    sc.S.weapons = {}; grupo.forEach(k => { sc.S.weapons[k] = { lvl: 7, cd: 0.1 }; });
+    sc.S.player.maxHp = sc.S.player.hp = 1e9; sc.S.t = 325;
+    for (let f = 0; f < 900 && sc.mode === 'play'; f++) { t += 16.7; sc.time.now = t; sc.update(t, 16.7); if (sc.S.state === 'levelup' && sc.painel) sc.escolher(0); }
+    console.log('armas evoluídas [' + grupo.join(',') + '] ok, abates:', sc.S.kills, 'estado:', sc.S.state);
+  }
+  const sc = nova();
+  sc.S.pending = 1; sc.S.weapons = { rede: { lvl: 6, cd: 1 } }; sc.S.passives = { cuia: 1 };
+  for (let f = 0; f < 60 && !sc.painel; f++) { t += 16.7; sc.update(t, 16.7); }
+  if (!sc.painel || !sc.S.offer || !sc.S.offer.some(o => o.kind === 'evo')) { fails++; console.log('painel de evolução não abriu'); }
+  else { sc.escolher(sc.S.offer.findIndex(o => o.kind === 'evo')); console.log('evolução escolhida:', sc.S.weapons.rede.lvl === 7 ? 'ok' : 'FALHOU'); }
+}
+// Vila: abre, compra, volta e começa com a melhoria
+{
+  const sc = new SceneCls(); sc.preload(); sc.create();
+  sc.vila.moedas = 500; sc.abrirVila();
+  if (sc.mode !== 'vila' || !sc.painel) { fails++; console.log('Vila não abriu'); }
+  sc.comprar('vida'); sc.comprar('vida'); sc.comprar('reviver');
+  console.log('Vila: nível vida', sc.vila.nivel.vida, 'reviver', sc.vila.nivel.reviver, 'moedas', sc.vila.moedas, 'vida da Pescadora', sc.S.player.maxHp);
+  if (sc.S.player.maxHp !== 130 || sc.vila.moedas !== 500 - 30 - 60 - 250) { fails++; console.log('compra errada'); }
+  sc.fecharVila();
+  if (sc.mode !== 'start') { fails++; console.log('não voltou para o título'); }
+  sc.S.state = 'dead'; sc.mode = 'play'; sc.S.moedas = 12; sc.showEnd();
+  console.log('fim: moedas guardadas', sc.vila.moedas);
+}
+// Fase 2 (Mata Fechada) com a Dançarina: escolha salva, bloqueios, compra na Vila e a noite inteira
+{
+  const store = {};
+  ctx.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
+  store.lm_escolha = JSON.stringify({ fase: 2, heroi: 'dancarina' });
+  store.lm_vila = JSON.stringify({ moedas: 0, nivel: {} });
+  const sc = new SceneCls(); sc.preload(); sc.create();
+  if (sc.S.fase !== 2 || sc.S.heroi !== 'dancarina' || !sc.S.weapons.saia) { fails++; console.log('escolha de fase/herói não carregou'); }
+  sc.startPlay(); if (sc.mode !== 'start') { fails++; console.log('começou com a escolha bloqueada'); }
+  sc.vila.moedas = 400; sc.vila.venceu = { 1: true }; sc.abrirVila(); sc.comprarHeroi('dancarina');
+  if (!sc.vila.herois || !sc.vila.herois.dancarina || sc.vila.moedas !== 100) { fails++; console.log('compra da dançarina falhou'); }
+  sc.fecharVila(); sc.startPlay(); if (sc.mode !== 'play') { fails++; console.log('não começou depois de liberar'); }
+  sc.readInput = () => ctx.bot(sc.S);
+  let t = 1e6; const tipos = new Set(), ev = {};
+  const orig = sc.onEvent.bind(sc); sc.onEvent = e => { ev[e.type] = (ev[e.type] || 0) + 1; orig(e); };
+  for (let f = 0; f < 60 * 430 && sc.mode === 'play'; f++) {
+    sc.S.player.hp = sc.S.player.maxHp = 1e9;
+    t += 16.7; sc.time.now = t; sc.update(t, 16.7);
+    if (sc.S.state === 'levelup' && sc.painel) sc.escolher(0);
+    for (const e of sc.S.enemies) tipos.add(e.kind);
+    if (f === 60 * 250 && !(sc.nevoa && sc.nevoa.visible)) { fails++; console.log('a neblina não apareceu'); }
+  }
+  console.log('Fase 2 com a dançarina:', sc.S.state, 't', sc.S.t.toFixed(0), 'tipos', [...tipos].join(','), 'eventos', ['estouro', 'neblina', 'pisao', 'rugido', 'tronco', 'arremesso'].map(k => k + ' ' + (ev[k] || 0)).join(', '));
+  for (const k of ['macaco', 'onca', 'mapinguari']) if (!tipos.has(k)) { fails++; console.log('faltou o monstro', k); }
+  if (sc.S.state === 'win' && !(sc.vila.venceu && sc.vila.venceu[2])) { fails++; console.log('vitória da fase 2 não foi guardada'); }
+  sc.trocarEscolha('fase', 1); if (!sc.restarted || JSON.parse(store.lm_escolha).fase !== 1) { fails++; console.log('troca de fase não funcionou'); }
+}
+console.log(fails ? 'FALHOU' : 'OK: cena rodou sem erros');

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Lendas da Mata: Beira do Rio (protótipo)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/pixelify-sans@5/index.css">
+<style>
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+  html, body { margin: 0; height: 100%; background: #05040c; overflow: hidden; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  #jogo { position: fixed; inset: 0; }
+  #carregando { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #ffd84a; font: 20px "Pixelify Sans", monospace; text-align: center; padding: 20px; }
+</style>
+</head>
+<body>
+<div id="jogo"></div>
+<div id="carregando">Carregando a mata...</div>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+<!--SCRIPTS-->
+<script src="src/sheets.js"></script>
+<script src="src/decor.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/art.js"></script>
+<script src="src/logic.js"></script>
+<script src="src/game.js"></script>
+<!--/SCRIPTS-->
+<script>
+(async () => {
+  const aviso = document.getElementById('carregando');
+  try { await Promise.race([document.fonts.load('20px "Pixelify Sans"'), new Promise(r => setTimeout(r, 2000))]); } catch (e) {}
+  if (!window.Phaser) { aviso.textContent = 'Não consegui carregar o motor do jogo. Confira a internet e recarregue a página.'; return; }
+  // carrega as artes do SpriteCook antes de começar (se alguma faltar, o jogo usa a arte provisória)
+  window.LM_IMAGES = {}; window.LM_PICIMG = {}; window.LM_DECORIMG = []; window.LM_DECORMATAIMG = [];
+  const carrega = src => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = src; });
+  await Promise.all([
+    ...Object.entries(window.LM_SHEETS || {}).map(async ([k, c]) => { const im = await carrega(c.src); if (im) window.LM_IMAGES[k] = im; }),
+    ...Object.entries(window.LM_PICS || {}).map(async ([k, c]) => { const im = await carrega(c.src); if (im) window.LM_PICIMG[k] = im; }),
+    ...(window.LM_DECOR || []).map(async (d, i) => { const im = await carrega(d.src); if (im) window.LM_DECORIMG[i] = im; }),
+    ...(window.LM_DECOR_MATA || []).map(async (d, i) => { const im = await carrega(d.src); if (im) window.LM_DECORMATAIMG[i] = im; }),
+  ]);
+  aviso.remove();
+  startLendas();
+})();
+</script>
+</body>
+</html>

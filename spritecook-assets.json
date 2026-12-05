@@ -1,0 +1,471 @@
+{
+  "projeto": "Lendas da Mata",
+  "spritecook_project_id": "646802dc-4479-422c-ad50-15a811df416e",
+  "estilo": {
+    "modelo": "gemini-nano-banana-2.1",
+    "style": "cartoony 16-bit pixel art, chunky readable proportions, bold dark outline, cool moonlight palette",
+    "theme": "Amazonian folklore, riverside village at night, Brazilian legends",
+    "style_asset_ids_padrao": [
+      "33211769-5358-478c-99cd-eedb579a01f1",
+      "d99eeec4-1474-4f2f-a93f-b5fb67c6f197"
+    ]
+  },
+  "assets": [
+    {
+      "label": "pescadora_v1_grande",
+      "asset_id": "33211769-5358-478c-99cd-eedb579a01f1",
+      "tamanho": "166x166"
+    },
+    {
+      "label": "pescadora_BASE",
+      "asset_id": "d99eeec4-1474-4f2f-a93f-b5fb67c6f197",
+      "tamanho": "80x80",
+      "nota": "versão escolhida: base para animações e referência de estilo"
+    },
+    {
+      "label": "inimigo_visagem",
+      "asset_id": "ab4a270e-8f69-4ed6-bd84-8f8985709a19",
+      "tamanho": "154x154"
+    },
+    {
+      "label": "inimigo_porco_do_mato",
+      "asset_id": "eee27451-33bc-48ab-b9fc-e294dce185ab",
+      "tamanho": "64x64"
+    },
+    {
+      "label": "minichefe_matinta_perera",
+      "asset_id": "043c6bc7-543b-4942-910a-bacf734f5c44",
+      "tamanho": "158x158"
+    },
+    {
+      "label": "tileset_chao_beira_do_rio",
+      "asset_id": "7294c0f1-f34a-49af-a47e-9a648c26815c",
+      "tamanho": "128x128 (15 peças, tiles de 32px)"
+    },
+    {
+      "label": "mockup_tela_do_jogo",
+      "asset_id": "6c413241-7fa8-468e-bb26-0eb4262abc45",
+      "tamanho": "288x512"
+    },
+    {
+      "label": "morcego",
+      "asset_id": "080f44e9-bfe1-4ae4-9c54-8e12c859b46d",
+      "arquivo": "assets/morcego.png",
+      "sha12": "9b6cb13bcea0"
+    },
+    {
+      "label": "cobra",
+      "asset_id": "cd8250e1-dfd8-4933-94f0-caa3c523d04c",
+      "arquivo": "assets/cobra.png",
+      "sha12": "04ef7fab1ee2"
+    },
+    {
+      "label": "boitata",
+      "asset_id": "f46e0dc9-8b66-4468-83dc-c04e70ba59c3",
+      "arquivo": "assets/boitata.png",
+      "sha12": "cdb60399da5d"
+    },
+    {
+      "label": "seg",
+      "asset_id": "31a7ed79-0aa8-4bef-80f2-7058ae91c13e",
+      "arquivo": "assets/seg.png",
+      "sha12": "32aa979468ac"
+    },
+    {
+      "label": "tex_chao",
+      "asset_id": "fbb3a75b-5244-484d-b475-9a040f36455a",
+      "arquivo": "assets/tex_chao.png",
+      "sha12": "5d77d2038d35"
+    },
+    {
+      "label": "tex_agua",
+      "asset_id": "21985bd0-e197-4134-bf47-4f28e8860a1e",
+      "arquivo": "assets/tex_agua.png",
+      "sha12": "c5ebfcf56c46"
+    },
+    {
+      "label": "arpao",
+      "asset_id": "6b3d1abc-1679-4a66-a1c5-592911851f0f",
+      "arquivo": "assets/arpao.png",
+      "sha12": "7a7bef514b27"
+    },
+    {
+      "label": "boto",
+      "asset_id": "721a1aa0-95de-4532-99a1-230c8214e793",
+      "arquivo": "assets/boto.png",
+      "sha12": "841ea41274b5"
+    },
+    {
+      "label": "luz",
+      "asset_id": "7731f0ef-abb3-4d72-b720-b233989d3293",
+      "arquivo": "assets/luz.png",
+      "sha12": "3d27f2aa8c93"
+    },
+    {
+      "label": "fogo",
+      "asset_id": "28ef0d40-e3c8-477a-9068-17138f5c87ef",
+      "arquivo": "assets/fogo.png",
+      "sha12": "a9dc3d071685"
+    },
+    {
+      "label": "alma",
+      "asset_id": "917088a7-ef9e-481b-8c45-d9489ed27ff3",
+      "arquivo": "assets/alma.png",
+      "sha12": "dc922a2298d2"
+    },
+    {
+      "label": "tacaca",
+      "asset_id": "852e895c-42c6-4f1c-8110-8256a1483a59",
+      "arquivo": "assets/tacaca.png",
+      "sha12": "954074538ff8"
+    },
+    {
+      "label": "muiraquita",
+      "asset_id": "e35bcb0b-2040-484d-9402-46fb262464dd",
+      "arquivo": "assets/muiraquita.png",
+      "sha12": "36a12de54645"
+    },
+    {
+      "label": "bau",
+      "asset_id": "7f8d59e4-ea71-4632-912f-24681ab748af",
+      "arquivo": "assets/bau.png",
+      "sha12": "27418970fea2"
+    },
+    {
+      "label": "bola",
+      "asset_id": "f383f97a-c114-4e08-a076-f4c75829678c",
+      "arquivo": "assets/bola.png",
+      "sha12": "9fbd83190366"
+    },
+    {
+      "label": "ic_rede",
+      "asset_id": "e5f6764b-152f-4683-b077-882fe7079cbe",
+      "arquivo": "assets/ic_rede.png",
+      "sha12": "d0c8b1e19ca3"
+    },
+    {
+      "label": "ic_tercado",
+      "asset_id": "08a9195b-3845-4494-a41a-7663dc5300df",
+      "arquivo": "assets/ic_tercado.png",
+      "sha12": "c2a3a2f537d8"
+    },
+    {
+      "label": "ic_coracao",
+      "asset_id": "c4d40d78-f07b-4853-8b35-e9cff6aca609",
+      "arquivo": "assets/ic_coracao.png",
+      "sha12": "af11d4b73981"
+    },
+    {
+      "label": "ic_pes",
+      "asset_id": "1fcdc7b9-bfaf-42e5-964f-8004357f3bf9",
+      "arquivo": "assets/ic_pes.png",
+      "sha12": "4f26669983a4"
+    },
+    {
+      "label": "ic_ima",
+      "asset_id": "5b61b955-b3f1-4914-af40-6a7fd89aa90c",
+      "arquivo": "assets/ic_ima.png",
+      "sha12": "bee6272a1e59"
+    },
+    {
+      "label": "decor_chao",
+      "asset_id": "978ccfb4-aadb-47dc-b642-85d931788def",
+      "arquivo": "assets/decor_chao.png",
+      "sha12": "4248e25f33e6"
+    },
+    {
+      "label": "decor_rio",
+      "asset_id": "8602cd23-f99f-45d4-b8a0-3a57181b2767",
+      "arquivo": "assets/decor_rio.png",
+      "sha12": "492da67da7da"
+    },
+    {
+      "label": "fx_golpe",
+      "asset_id": "69490c35-b9a0-4a81-8ccf-c5be664152db",
+      "arquivo": "assets/fx_golpe.png",
+      "sha12": "06b9b302684b"
+    },
+    {
+      "label": "fx_rede",
+      "asset_id": "66bf137d-3d50-44d1-b791-f599b3e73ae0",
+      "arquivo": "assets/fx_rede.png",
+      "sha12": "d3e4f6e53c35"
+    },
+    {
+      "label": "fx_fumaca",
+      "asset_id": "fd80bba4-a588-48df-a804-232b8e70a9c2",
+      "arquivo": "assets/fx_fumaca.png",
+      "sha12": "ddf104601090"
+    },
+    {
+      "label": "fx_faisca",
+      "asset_id": "fba53209-d404-4667-933e-ccad4e825aa6",
+      "arquivo": "assets/fx_faisca.png",
+      "sha12": "05345a5de8de"
+    },
+    {
+      "label": "ui_painel",
+      "asset_id": "723c233b-a77d-4418-ad23-e08bf81688cd",
+      "arquivo": "assets/ui_painel.png",
+      "sha12": "b8477b9794d6"
+    },
+    {
+      "label": "ic_zarabatana",
+      "asset_id": "e19c7c32-6090-499b-8270-66561c8951fa",
+      "arquivo": "assets/ic_zarabatana.png",
+      "sha12": "50b9b8ea9b4f"
+    },
+    {
+      "label": "ic_poraque",
+      "asset_id": "8fa12e2a-39f1-4b26-b466-ba675f62ec0c",
+      "arquivo": "assets/ic_poraque.png",
+      "sha12": "8e30975794e9"
+    },
+    {
+      "label": "ic_jaci",
+      "asset_id": "00fb91d7-2ecb-4f92-af15-d513517bd73d",
+      "arquivo": "assets/ic_jaci.png",
+      "sha12": "d02619a129c1"
+    },
+    {
+      "label": "ic_curupira",
+      "asset_id": "de60aeda-0d29-4b94-ac31-8767c3899257",
+      "arquivo": "assets/ic_curupira.png",
+      "sha12": "e39625dd0328"
+    },
+    {
+      "label": "ic_forca",
+      "asset_id": "dfa0b838-2177-4b74-9fbf-90ba2980887e",
+      "arquivo": "assets/ic_forca.png",
+      "sha12": "a58bb6aecc74"
+    },
+    {
+      "label": "ic_ritmo",
+      "asset_id": "dd80204e-fab9-461c-ad64-d3b4bb874536",
+      "arquivo": "assets/ic_ritmo.png",
+      "sha12": "cea4ae436549"
+    },
+    {
+      "label": "ic_cuia",
+      "asset_id": "fc45724b-cee5-4e87-aea4-f623d772623d",
+      "arquivo": "assets/ic_cuia.png",
+      "sha12": "b4b1cdaa6007"
+    },
+    {
+      "label": "ic_escama",
+      "asset_id": "4922a5fa-4664-425b-ae26-a2820cbc6f1b",
+      "arquivo": "assets/ic_escama.png",
+      "sha12": "66f390aa08bc"
+    },
+    {
+      "label": "dardo",
+      "asset_id": "549a6af2-5225-43ee-90d9-81364e201692",
+      "arquivo": "assets/dardo.png",
+      "sha12": "77ca88288526",
+      "nota": "haste de baixo apagada à mão"
+    },
+    {
+      "label": "fx_abate",
+      "asset_id": "257d64a8-354c-4630-b800-903b38a0c694",
+      "arquivo": "assets/fx_abate.png",
+      "sha12": "b318a9e9b08a",
+      "nota": "animação da fumaça (origem fd80bba4-a588-48df-a804-232b8e70a9c2)"
+    },
+    {
+      "label": "fx_explosao",
+      "asset_id": "525ad366-3a5c-4801-8a02-b5b7dcdef425",
+      "arquivo": "assets/fx_explosao.png",
+      "sha12": "abf1bf9b39fe",
+      "nota": "animação (imagem base dc2b5854-dfd1-4cd8-b316-efbfcfa4b7c5)"
+    },
+    {
+      "label": "fx_poca",
+      "asset_id": "e92779dd-3de8-49f0-88e3-b1ab5841e91f",
+      "arquivo": "assets/fx_poca.png",
+      "sha12": "1eb79c60a6df",
+      "nota": "animação em loop (imagem base 7d7c1f0b-e6ae-4e80-acf2-3acda4cdd149)"
+    },
+    {
+      "label": "fx_raio",
+      "asset_id": "df7e3089-71b5-47e2-bfa3-56fdd09958dd",
+      "arquivo": "assets/fx_raio.png",
+      "sha12": "49cf4d6f74ed",
+      "nota": "imagem parada; o jogo faz tremer"
+    },
+    {
+      "label": "dancarina_base",
+      "asset_id": "6640294d-7b12-4b19-a8f5-42d840cdaf20",
+      "nota": "Dançarina de carimbó: imagem base das animações"
+    },
+    {
+      "label": "dancarina_parada",
+      "asset_id": "d76ae6a7-973b-431f-9f21-94aec7734b7a",
+      "nota": "animação parada (8 quadros 182x182)",
+      "arquivo": "assets/dancarina_parada.png",
+      "sha12": "a205a7f37e7d"
+    },
+    {
+      "label": "dancarina_andando",
+      "asset_id": "09308ead-1532-4831-854e-0950e9e7580c",
+      "nota": "animação andando",
+      "arquivo": "assets/dancarina_andando.png",
+      "sha12": "2cbe818cecff"
+    },
+    {
+      "label": "dancarina_ataque",
+      "asset_id": "c6450c4e-d5c4-4c44-8a12-86e7e6317652",
+      "nota": "giro da saia (ataque)",
+      "arquivo": "assets/dancarina_ataque.png",
+      "sha12": "fca85f0b5fbb"
+    },
+    {
+      "label": "dancarina_morte",
+      "asset_id": "eadf46dc-0d17-437d-922f-ab1411eb3475",
+      "nota": "morte (10 quadros)",
+      "arquivo": "assets/dancarina_morte.png",
+      "sha12": "c79dde5dfa19"
+    },
+    {
+      "label": "macaco_base",
+      "asset_id": "20009ca6-ab0d-4062-8708-cd8f186cad0b",
+      "nota": "macaco assombrado: imagem base"
+    },
+    {
+      "label": "macaco",
+      "asset_id": "100154b3-6894-4558-af87-e83315c6f0a5",
+      "nota": "macaco pulando (8 quadros 158x158)",
+      "arquivo": "assets/macaco.png",
+      "sha12": "b9c8c239bee3"
+    },
+    {
+      "label": "onca_base",
+      "asset_id": "6a635ed4-ae29-4cb2-abd5-408408fec2a8",
+      "nota": "onça-espírito: imagem base"
+    },
+    {
+      "label": "onca",
+      "asset_id": "7f5807ba-eb80-4655-8838-91881bea3fab",
+      "nota": "onça correndo (8 quadros 90x90)",
+      "arquivo": "assets/onca.png",
+      "sha12": "80e6d17a2bf3"
+    },
+    {
+      "label": "mapinguari_base",
+      "asset_id": "d20b742d-a464-407e-a670-d705ce265fa5",
+      "nota": "Mapinguari: imagem base"
+    },
+    {
+      "label": "mapinguari",
+      "asset_id": "e5f9afd9-6c27-494b-9a58-d024a16f8e3f",
+      "nota": "Mapinguari andando (8 quadros 174x174)",
+      "arquivo": "assets/mapinguari.png",
+      "sha12": "52b44b831514"
+    },
+    {
+      "label": "tex_mata",
+      "asset_id": "d95145c8-bd52-4f20-8c3d-a696d05927aa",
+      "nota": "chão da Mata Fechada (textura que se repete)",
+      "arquivo": "assets/tex_mata.png",
+      "sha12": "f99107ab6ed9"
+    },
+    {
+      "label": "decor_mata",
+      "asset_id": "69638a0e-ea82-4117-b4b4-cbabe9638f09",
+      "nota": "folha de 14 enfeites da Mata Fechada",
+      "arquivo": "assets/decor_mata.png",
+      "sha12": "035b716c961e"
+    },
+    {
+      "label": "ic_saia",
+      "asset_id": "b621c961-0c71-4618-8921-b931aded5b93",
+      "nota": "ícone da saia de carimbó",
+      "arquivo": "assets/ic_saia.png",
+      "sha12": "679e8e0fabf0"
+    },
+    {
+      "label": "castanha",
+      "asset_id": "441e42db-f6d7-44ed-935b-8a7ef5f1b176",
+      "nota": "castanha que o macaco joga",
+      "arquivo": "assets/castanha.png",
+      "sha12": "78d6f9bc4e5f"
+    },
+    {
+      "label": "tronco",
+      "asset_id": "0c86372a-b31d-40a0-a6d5-88d9354618a6",
+      "nota": "tronco que o Mapinguari arremessa",
+      "arquivo": "assets/tronco.png",
+      "sha12": "58a21888f0ab"
+    }
+  ],
+  "animacoes": [
+    {
+      "label": "anim_pescadora_parada",
+      "asset_id": "18e7808b-eb02-416a-98d7-3a61da522a3f",
+      "quadros": 8,
+      "quadro": "88x88"
+    },
+    {
+      "label": "anim_pescadora_andando",
+      "asset_id": "62d2780f-2339-48ca-bd6f-391619df794d",
+      "quadros": 8,
+      "quadro": "88x88"
+    },
+    {
+      "label": "anim_pescadora_ataque_arpao",
+      "asset_id": "31ec9c72-887b-4343-8077-8359d8beae2d",
+      "quadros": 8,
+      "quadro": "88x88"
+    },
+    {
+      "label": "anim_pescadora_dano",
+      "asset_id": "bbfa6676-c284-467c-94ce-d07a9e74baa5",
+      "quadros": 8,
+      "quadro": "88x88"
+    },
+    {
+      "label": "anim_pescadora_morte",
+      "asset_id": "9c6b5299-4b2c-4fc5-b2d5-838c3a30d436",
+      "quadros": 12,
+      "quadro": "88x88"
+    },
+    {
+      "label": "anim_visagem_flutuando",
+      "asset_id": "69802401-f39b-4e7d-8993-2f7450aaf370",
+      "quadros": 8,
+      "quadro": "174x174"
+    },
+    {
+      "label": "anim_porco_correndo",
+      "asset_id": "df73cf45-bbee-4819-8e8c-073b5594c749",
+      "quadros": 8,
+      "quadro": "72x72"
+    },
+    {
+      "label": "anim_matinta_assobiando",
+      "asset_id": "1ff92083-1ee3-4f34-ad9b-648426d600a5",
+      "quadros": 8,
+      "quadro": "178x178"
+    },
+    {
+      "label": "anim_pescadora_ataque_agachada_v2",
+      "asset_id": "847fe1cb-5e60-4abc-b245-edd8d43fd83d",
+      "quadros": 8,
+      "quadro": "92x92",
+      "nota": "substitui o ataque v1"
+    },
+    {
+      "label": "anim_pescadora_dano_v2",
+      "asset_id": "090daf44-f4a5-474f-8486-0f98e484bd59",
+      "quadros": 6,
+      "quadro": "92x92",
+      "nota": "substitui o dano v1"
+    },
+    {
+      "label": "anim_pescadora_morte_v2",
+      "asset_id": "6edda83d-5c7b-45eb-9834-eefc5451147e",
+      "quadros": 10,
+      "quadro": "92x92",
+      "nota": "substitui a morte v1"
+    }
+  ]
+}
