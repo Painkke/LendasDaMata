@@ -40,7 +40,7 @@
     PODERES: { visagem: true, porco: true, morcego: true, cobra: true, macaco: true, onca: true },   // liga/desliga o poder de cada monstro
     // moedas (ficam guardadas entre as partidas)
     MOEDA_CHANCE: 0.02,       // chance de um monstro comum soltar 1 moeda
-    TACACA_ELITE: 0.06,       // chance de um assombrado soltar tacacá (era 0.3: vinham uns 28 por noite)
+    TACACA_ELITE: 0.03,       // chance de um assombrado soltar tacacá (era 0.3: vinham uns 28 por noite)
     TACACA_COMUM: 0.0008,     // chance de um monstro comum soltar tacacá
     MUIRAQUITA_COMUM: 0.0016, // chance de um monstro comum soltar muiraquitã (puxa todas as almas)
     MOEDA_ELITE: 3, MOEDA_MATINTA: 15, MOEDA_BOITATA: 40, MOEDA_MAPINGUARI: 45,
@@ -200,7 +200,7 @@
   };
 
   WEAPONS.saia = {
-    name: 'Saia de carimbó', max: 6,
+    name: 'Saia de carimbó', max: 6, so: 'dancarina',
     desc: 'A dançarina gira e a saia solta uma onda colorida que machuca e empurra.',
     up: { 2: 'Onda maior', 3: '+7 de dano', 4: 'Onda maior', 5: 'Dois giros seguidos', 6: '+9 de dano' },
     evo: { passive: 'ritmo', name: 'Roda de Carimbó', text: 'Três giros seguidos, maiores, que deixam os monstros tontos' },
@@ -1061,6 +1061,7 @@
     const owned = Object.keys(S.weapons).length;
     for (const k in WEAPONS) {
       const W = WEAPONS[k], w = S.weapons[k];
+      if (W.so && W.so !== S.heroi) continue;      // arma exclusiva de uma heroína
       if (!w) { if (owned < MAX_ARMAS) opts.push({ kind: 'weapon', key: k, lvl: 1, title: W.name, text: W.desc, tag: 'NOVA' }); }
       else if (w.lvl < W.max) {
         let text = W.up[w.lvl + 1];
@@ -1146,7 +1147,7 @@
     }
     S.itemCd -= dt;
     if (S.itemCd <= 0) {           // a mata deixa um presente de tempos em tempos
-      S.itemCd = 45;
+      S.itemCd = 75;
       const c = spawnPos(S, 380, 560);
       dropSpecial(S, c.x, c.y, S.itemN++ % 2 === 0 ? 'tacaca' : 'muiraquita');
       emit(S, 'banner', { text: S.itemN % 2 ? 'Tem um tacacá na mata! Siga a seta.' : 'Um muiraquitã brilhou na mata! Siga a seta.' });

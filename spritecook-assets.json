@@ -395,6 +395,13 @@
       "nota": "tronco que o Mapinguari arremessa",
       "arquivo": "assets/tronco.png",
       "sha12": "58a21888f0ab"
+    },
+    {
+      "label": "saia_roda",
+      "asset_id": "94044b4f-be39-4eb0-917e-42df5bc52451",
+      "arquivo": "assets/saia_roda.png",
+      "sha12": "3ccb15d64b5d",
+      "nota": "saia rodada vista de cima (o jogo gira e abre); furo do meio apagado no código"
     }
   ],
   "animacoes": [

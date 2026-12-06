@@ -1273,6 +1273,11 @@
             sp.lineStyle(3, 0xeaffe0, 0.75 * k).beginPath(); sp.arc(o.x, o.y, r * 0.7, a0, a0 + 0.75); sp.strokePath();
             sp.lineStyle(2, 0xc8f0b0, 0.5 * k).beginPath(); sp.arc(o.x, o.y, r * 0.42, -a0 * 1.3, -a0 * 1.3 + 0.6); sp.strokePath();
           }
+        } else if (o.kind === 'saia' && sp.type === 'Image') {
+          // saia rodada: o disco de tecido gira e se abre em volta da dançarina
+          if (o.atraso > 0) { sp.setVisible(false); return; }
+          const a = Math.min(1, k * 2.6), p = this.S.player;
+          sp.setVisible(true).setPosition(p.x, p.y - 6).setScale(Math.max(0.05, o.raio * 2 / 150)).setRotation(time / 90).setAlpha(0.8 * a);
         } else if (o.kind === 'saia') {
           sp.clear();
           if (o.atraso > 0) return;
@@ -1428,6 +1433,7 @@
         if (this.pt) this.pt.folha.explode(26, o.x, o.y);
         return this.addW(this.add.graphics().setDepth(5350).setBlendMode(Phaser.BlendModes.ADD));
       }
+      if (o.kind === 'saia' && this.textures.exists('img_saia_roda')) return this.addW(this.add.image(o.x, o.y, 'img_saia_roda').setDepth(-4620).setVisible(false));
       if (o.kind === 'saia') return this.addW(this.add.graphics().setDepth(5360).setBlendMode(Phaser.BlendModes.ADD));
       if (o.kind === 'giro') {
         const key = this.textures.exists('img_fx_golpe') ? 'img_fx_golpe' : 'golpe', esc = o.range * 1.5 / 64;
