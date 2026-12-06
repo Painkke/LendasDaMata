@@ -26,7 +26,7 @@ class Scene {
     this.anims = mock();
     this.time = { now: 0, delayedCall: (d, f) => f && f() };
     const tx = new Set();
-    this.textures = { exists: k => tx.has(k), addImage: k => tx.add(k), generate: k => tx.add(k), addSpriteSheet: k => tx.add(k), createCanvas: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), fillRect() {} }), refresh() {} }) };
+    this.textures = { exists: k => tx.has(k), get: () => ({ getSourceImage: () => ({ width: 256, height: 256 }) }), addImage: k => tx.add(k), generate: k => tx.add(k), addSpriteSheet: k => tx.add(k), createCanvas: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), createLinearGradient: () => ({ addColorStop() {} }), fillRect() {} }), refresh() {} }) };
     this.cameras = { main: mock(), add: () => mock() };
     this.scale = { width: 390, height: 800, on() {}, off() {} };
     this.scene = { restart: () => { this.restarted = true; } };
@@ -86,6 +86,8 @@ for (let seed = 1; seed <= 3; seed++) {
     if (sc.mode === 'end') ended = true;
     if (f === 900 && !sc.plSheet) throw new Error('Pescadora animada não foi usada');
   }
+  // vitória ou derrota bem no fim do limite: deixa a tela final aparecer
+  for (let k = 0; k < 600 && (sc.S.state === 'dead' || sc.S.state === 'win') && sc.mode !== 'end'; k++) { t += 16.7; sc.update(t, 16.7); }
   console.log(`seed ${seed}: fim=${sc.S.state} t=${sc.S.t.toFixed(0)}s nivel=${sc.S.player.level} subidas=${levelups} objetos=${gameObjects} mapas: inimigos ${sc.maps.e.size}`);
   if (sc.S.state === 'dead' || sc.S.state === 'win') { if (sc.mode !== 'end' || !sc.painel) { fails++; console.log('tela final não apareceu'); } sc.painel.objs; }
 }
@@ -145,5 +147,35 @@ for (let seed = 1; seed <= 3; seed++) {
   for (const k of ['macaco', 'onca', 'mapinguari']) if (!tipos.has(k)) { fails++; console.log('faltou o monstro', k); }
   if (sc.S.state === 'win' && !(sc.vila.venceu && sc.vila.venceu[2])) { fails++; console.log('vitória da fase 2 não foi guardada'); }
   sc.trocarEscolha('fase', 1); if (!sc.restarted || JSON.parse(store.lm_escolha).fase !== 1) { fails++; console.log('troca de fase não funcionou'); }
+  // mapa, cartão da fase, Vila com barracas, roupa/amuleto/feitiço
+  {
+    const sc2 = new SceneCls(); sc2.preload(); sc2.create();
+    sc2.abrirMapa(); if (sc2.mode !== 'mapa') { fails++; console.log('mapa não abriu'); }
+    sc2.abrirCartao(2); sc2.cartaoHeroi = 'dancarina'; sc2.painel.rebuild();
+    sc2.restarted = false; sc2.jogar(2, 'dancarina'); if (!sc2.restarted || JSON.parse(store.lm_escolha).fase !== 2) { fails++; console.log('jogar pelo cartão não reiniciou'); }
+    sc2.closePanel(); sc2.mode = 'start';
+    sc2.vila.moedas = 1000; sc2.abrirVila();
+    for (const k of ['ferreiro', 'costureira', 'erveira', 'benzedeira']) { sc2.abrirBarraca(k); sc2.painel.rebuild(); }
+    sc2.abrirBarraca('costureira'); sc2.comprarItem('roupa', 'camisa', 100);
+    sc2.abrirBarraca('benzedeira'); sc2.comprarItem('amuleto', 'figa', 170);
+    sc2.abrirBarraca('erveira'); sc2.comprarItem('feitico', 'reza', 190);
+    if (sc2.vila.moedas !== 540 || sc2.vila.equip.roupa !== 'camisa' || sc2.vila.feitico !== 'reza' || !sc2.S.feitico || sc2.S.player.esquiva !== 0.08) { fails++; console.log('compras da Vila falharam', sc2.vila.moedas, JSON.stringify(sc2.vila.equip), sc2.vila.feitico); }
+    sc2.usarItem('roupa', 'camisa'); if (sc2.vila.equip.roupa) { fails++; console.log('tirar a roupa falhou'); }
+    sc2.fecharVila(); sc2.startPlay(true); sc2.readInput = () => ({ dx: 0, dy: 0 });
+    let t2 = 5e6; for (let f = 0; f < 120; f++) { t2 += 16.7; sc2.time.now = t2; sc2.update(t2, 16.7); }
+    sc2.lancarFeitico(); for (let f = 0; f < 60; f++) { t2 += 16.7; sc2.time.now = t2; sc2.update(t2, 16.7); }
+    if (!(sc2.S.feitico.cd > 0) || !(sc2.S.player.reza > 0)) { fails++; console.log('feitiço não funcionou'); }
+    console.log('Vila e feitiço: moedas', sc2.vila.moedas, 'feitiço', sc2.S.feitico.key, 'recarga', sc2.S.feitico.cd.toFixed(1));
+    // as telas em vários tamanhos: celular em pé, celular deitado, tablet e PC
+    const sc3 = new SceneCls(); sc3.preload(); sc3.create();
+    for (const [w, h] of [[360, 640], [390, 800], [740, 340], [900, 420], [1024, 768], [1920, 900]]) {
+      sc3.scale.width = w; sc3.scale.height = h; sc3.layout();
+      sc3.closePanel(); sc3.mode = 'start'; sc3.showStart();
+      sc3.abrirMapa(); sc3.abrirCartao(1); sc3.abrirCartao(2); sc3.painel.rebuild();
+      sc3.abrirVila(); for (const k of ['ferreiro', 'costureira', 'erveira', 'benzedeira']) sc3.abrirBarraca(k);
+      sc3.fecharVila();
+    }
+    console.log('telas em 6 tamanhos: ok');
+  }
 }
 console.log(fails ? 'FALHOU' : 'OK: cena rodou sem erros');

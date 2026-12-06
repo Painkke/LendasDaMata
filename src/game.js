@@ -29,6 +29,19 @@
   }
   function salvarEscolha(e) { try { localStorage.setItem('lm_escolha', JSON.stringify(e)); } catch (x) {} }
   const NOME_CHEFE = { matinta: 'Matinta Perera', boitata: 'Boitatá', mapinguari: 'Mapinguari' };
+  function faseLiberada(v, f) { return f === 1 || (f === 2 && fase2Liberada(v)); }
+  // moradores da Vila desenhados em pixel (a Benzedeira vem do SpriteCook)
+  const NPC_PIX = {"ferreiro": [".....kkkkkk.....", ".....khhhhk.....", ".....kssssk.....", ".....kksskk.....", ".....khhhhk.....", ".....kssssk.....", "......kssk......", "....kwwbbwwk....", "...kwwwbbwwwk...", "..kswwbbbbwwsk..", "..kswbbbbbbwsk..", "..ks.bbbbbb.sk..", "..ks.bbbbbb.sGG.", "..kk.bbbbbb.kGGk", ".....bbbbbb..b..", ".....kbbbbk..b..", ".....knnnnk..b..", ".....knnnnk.....", ".....knkknk.....", ".....kn..nk.....", ".....kn..nk.....", ".....kB..Bk.....", "....kBB..BBk....", "....kkk..kkk...."], "costureira": ["......kkkk......", ".....khhhhk.....", ".....khhhhk.....", ".....kssssk.....", ".....kksskk.....", ".....ksrrsk.....", "......kssk......", "....kppppppk....", "...kppwwwwppk...", "..ksppppppppsk..", "..ksppppppppsk..", "..ks.pppppp.sk..", "..kyyyyyyyyyyk..", "....kppppppppk..", "...kppPPppPPpk..", "...kpppppppppk..", "..kppPPppPPpppk.", "..kpppppppppppk.", "..kkkkkkkkkkkkk.", ".....ks..sk.....", ".....ks..sk.....", ".....ks..sk.....", "....kSs..sSk....", "....kkk..kkk...."], "erveira": [".....kkkkkk.....", "....keeyeeek....", "....keeeeeek....", ".....kssssk.....", ".....kksskk.....", ".....kssssk.....", "......kssk......", "....kyyyyyyk....", "...kyyyeeyyyk...", "..ksyyeeeeyysk..", "..ksyeeeeeeysk..", "..ks.eeEEee.sk..", "..ks.eeeeee.kEk.", "..kk.eEeeEe.kEEk", ".....eeeeee.kEEk", ".....keeeeek.kkk", "....kuuuuuuuk...", "....kuuuuuuuk...", "...kuuUuuUuuuk..", "...kkkkkkkkkkk..", ".....ks..sk.....", ".....ks..sk.....", "....kSs..sSk....", "....kkk..kkk...."]};
+  const NPC_COR = { k: '#1a1210', s: '#a8683c', S: '#7e4a28', h: '#2a1a14', w: '#f0ece0', W: '#c8c0b0', b: '#7a4a22', B: '#4a2a14', g: '#a0a8b0', G: '#606870',
+    p: '#e05a8a', P: '#a83a64', y: '#f0c83a', r: '#d8343a', e: '#3aa050', E: '#24703a', u: '#3a6ad8', U: '#2a4aa0', n: '#4a3a2a' };
+  // barracas: quem atende, o que vende e o que fala
+  const LOJAS = {
+    ferreiro:   { nome: 'Ferreiro', quem: 'Seu Dico', cor: 0xb0502a, sub: 'Força e canoa', fala: 'Arpão afiado e canoa calafetada. Vai querer o quê?', balcao: ['arpao', 'ic_pes'], itens: [['vila', 'dano'], ['vila', 'veloz']] },
+    costureira: { nome: 'Costureira', quem: 'Dona Socorro', cor: 0xd0407a, sub: 'Roupas e a Dançarina', fala: 'Roupa boa protege na mata. E a saia da dançarina fui eu que costurei!', balcao: ['ic_saia', 'ic_escama'], itens: [['vila', 'vida'], ['roupa', 'camisa'], ['roupa', 'chapeu'], ['roupa', 'gibao'], ['heroi', 'dancarina']] },
+    erveira:    { nome: 'Erveira', quem: 'Dona Zefa', cor: 0x3aa060, sub: 'Feitiços e ervas', fala: 'Tenho erva pra tudo. Escolha um feitiço pra levar na noite.', balcao: ['ic_cuia', 'ic_ima'], itens: [['vila', 'ima'], ['feitico', 'banho'], ['feitico', 'defumacao'], ['feitico', 'reza']] },
+    benzedeira: { nome: 'Benzedeira', quem: 'Vó Benedita', cor: 0xd8b040, sub: 'Amuletos e bênçãos', fala: 'Deus te abençoe, minha filha. Leva um amuleto, que a mata é perigosa.', balcao: ['luz', 'muiraquita'], itens: [['vila', 'reviver'], ['vila', 'cofre'], ['amuleto', 'jade'], ['amuleto', 'dente'], ['amuleto', 'figa']] },
+  };
+  const ICONES_ITEM = { camisa: 'ic_coracao', chapeu: 'ic_escama', gibao: 'ic_escama', jade: 'muiraquita', dente: 'ic_forca', figa: 'ic_ritmo', banho: 'ic_cuia', defumacao: 'ic_curupira', reza: 'luz' };
   // quantos efeitos de cada tipo podem estar na tela ao mesmo tempo (o modo leve usa 40% disso)
   const FX_LIMITE = { abate: 24, explosao: 14 };
   const ICONES_VILA = { vida: 'ic_coracao', dano: 'arpao', veloz: 'ic_pes', ima: 'ic_ima', cofre: 'ic_cuia', reviver: 'luz' };
@@ -50,7 +63,7 @@
       this.makeSheets();
       this.vila = carregarVila();
       this.escolha = carregarEscolha();
-      this.S = LM.createGame(undefined, this.vila.nivel, this.escolha);
+      this.S = LM.createGame(undefined, this.vila.nivel, this.opcoesPartida());
       this.hk = this.sheets[this.S.heroi + '_parada'] ? this.S.heroi : 'pescadora';   // de quem são as animações
       this.moedasGuardadas = false;
       this.plLock = null; this.endAt = 0;
@@ -81,6 +94,7 @@
       this.layout();
       this.showStart();
       if (window.__lmAbrirVila) { window.__lmAbrirVila = false; this.abrirVila(); }
+      if (window.__lmComecar) { window.__lmComecar = false; this.startPlay(); }      // veio do cartão da fase: já começa
     }
 
     // ---------- texturas ----------
@@ -152,6 +166,12 @@
             c.fillStyle = gr; c.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
           }
         }
+        t.refresh();
+      }
+      for (const k in NPC_PIX) {                      // moradores: cada letra é um pixel com a sua cor
+        if (this.textures.exists('npc_' + k)) continue;
+        const t = this.textures.createCanvas('npc_' + k, 16, 24), c = t.getContext();
+        NPC_PIX[k].forEach((linha, y) => { for (let x = 0; x < linha.length; x++) { const cor = NPC_COR[linha[x]]; if (cor) { c.fillStyle = cor; c.fillRect(x, y, 1, 1); } } });
         t.refresh();
       }
       if (!this.textures.exists('anel')) {           // anel claro (ondas de luz e de terra)
@@ -325,6 +345,11 @@
       if (this.textures.exists('img_ic_coracao')) this.icoVida = this.addU(this.add.image(16, 27, 'img_ic_coracao').setScale(20 / 32));
       this.tTempo = this.addU(this.add.text(0, 0, '0:00', TXT(22)).setOrigin(0.5, 0));
       this.tNivel = this.addU(this.add.text(0, 0, 'Nv 1', TXT(16)).setOrigin(0, 0));
+      // feitiço da Vila: botão redondo no canto de baixo (ou barra de espaço / tecla E)
+      this.icoFeitico = this.addU(this.add.image(0, 0, 'brilho').setVisible(false).setDepth(900));
+      this.tFeitico = this.addU(this.add.text(0, 0, '', TXT(16, '#ffffff')).setOrigin(0.5).setVisible(false).setDepth(901));
+      this.zonaFeitico = this.addU(this.add.rectangle(0, 0, 84, 84, 0x000000, 0.001).setVisible(false).setDepth(902).setInteractive());
+      this.zonaFeitico.on('pointerdown', (p, lx, ly, ev) => { ev && ev.stopPropagation(); this.lancarFeitico(); });
       this.tAbates = this.addU(this.add.text(0, 0, '', TXT(14, '#cfe8ff')).setOrigin(1, 0));
       this.tMoedas = this.addU(this.add.text(0, 0, '', TXT(14, '#ffd84a')).setOrigin(1, 0));
       this.tChefe = this.addU(this.add.text(0, 0, '', TXT(15, '#ffd84a')).setOrigin(0.5, 0));
@@ -380,9 +405,32 @@
       this.tweens.add({ targets: this.tBanner, alpha: 0, delay: big ? 2600 : 1800, duration: 600 });
     }
 
+    lancarFeitico() { if (this.mode === 'play' && !this.paused && this.S.state === 'play') LM.usarFeitico(this.S); }
     drawHUD() {
       const S = this.S, p = S.player, w = this.scale.width, g = this.hud;
       g.clear();
+      const f = S.feitico, mostra = !!f && this.mode === 'play' && S.state === 'play';
+      [this.icoFeitico, this.tFeitico, this.zonaFeitico].forEach(o => o && o.setVisible(mostra));
+      if (mostra) {
+        const x = w - 50, y = this.scale.height - 64, R = 31, pronto = f.cd <= 0;
+        if (this.icoFeiticoKey !== f.key) {
+          this.icoFeiticoKey = f.key;
+          const key = this.tex(ICONES_ITEM[f.key]);
+          if (this.textures.exists(key)) this.icoFeitico.setTexture(key);
+          this.icoFeitico.setScale(36 / Math.max(this.icoFeitico.width || 36, this.icoFeitico.height || 36));
+        }
+        g.fillStyle(0x140c08, 0.78).fillCircle(x, y, R + 5);
+        g.lineStyle(3, pronto ? 0xffd84a : 0x6a5a40, 1).strokeCircle(x, y, R + 5);
+        this.icoFeitico.setPosition(x, y).setAlpha(pronto ? 1 : 0.45);
+        this.zonaFeitico.setPosition(x, y);
+        if (!pronto) {
+          g.fillStyle(0x000000, 0.5).beginPath(); g.slice(x, y, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (f.cd / f.max), false); g.fillPath();
+          this.tFeitico.setPosition(x, y).setText(String(Math.ceil(f.cd)));
+        } else {
+          this.tFeitico.setText('');
+          g.lineStyle(2, 0xffe8a0, 0.5 + 0.4 * Math.sin((this.agora || 0) / 200)).strokeCircle(x, y, R + 9);
+        }
+      }
       // barra de alma (xp) no topo
       g.fillStyle(0x000000, 0.55).fillRect(0, 0, w, 14);
       g.fillStyle(0x4fd8ff, 1).fillRect(0, 0, w * Math.min(1, p.xp / p.next), 14);
@@ -420,10 +468,11 @@
     // ---------- controles ----------
     setupInput() {
       this.input.addPointer(2);
-      this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,ONE,TWO,THREE,P,ESC,SPACE,ENTER');
+      this.keys = this.input.keyboard.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,ONE,TWO,THREE,P,ESC,SPACE,ENTER,E');
       this.joy = { active: false, id: -1, bx: 0, by: 0, x: 0, y: 0 };
       this.input.on('pointerdown', p => {
         if (p.x > this.scale.width - 110 && p.y < 80) return;          // botões de som e pausa
+        if (this.S.feitico && this.mode === 'play' && p.x > this.scale.width - 96 && p.y > this.scale.height - 110) return;   // botão do feitiço
         if (this.mode === 'start') { if (this.time.now - (this.voltouEm || -1e9) > 250) this.startPlay(); return; }   // o toque do "Voltar" não começa a partida
         if (this.mode !== 'play' || this.paused || this.S.state !== 'play') return;
         this.joy = { active: true, id: p.id, bx: p.x, by: p.y, x: p.x, y: p.y };
@@ -434,6 +483,7 @@
       this.input.keyboard.on('keydown', ev => {
         if (this.mode === 'start' && (ev.code === 'Space' || ev.code === 'Enter')) this.startPlay();
         if (this.mode === 'play' && (ev.code === 'KeyP' || ev.code === 'Escape')) this.togglePause();
+        if (this.mode === 'play' && (ev.code === 'Space' || ev.code === 'KeyE')) this.lancarFeitico();
         if (this.S.state === 'levelup' && this.painel) { const i = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3 }[ev.code]; if (i !== undefined) this.escolher(i); }
       });
     }
@@ -527,7 +577,7 @@
       this.vila.moedas -= preco; this.vila.nivel[k] = n + 1; salvarVila(this.vila);
       this.S.bonus = this.vila.nivel;
       // a partida ainda não começou: refaz a Pescadora com a melhoria nova
-      const S2 = LM.createGame(undefined, this.vila.nivel, this.escolha); Object.assign(this.S.player, S2.player, { x: this.S.player.x, y: this.S.player.y }); this.S.bonus = S2.bonus;
+      this.refazHeroina();
       const s = SOM(); if (s) { s.init(); s.tocar('item'); }
       this.painel.rebuild();
     }
@@ -538,66 +588,365 @@
       const s = SOM(); if (s) { s.init(); s.tocar('bau'); }
       this.painel.rebuild();
     }
-    makeVila() {
-      this.closePanel();
-      const w = this.scale.width, h = this.scale.height, objs = [];
-      const P = { objs, rebuild: () => { this.painel = this.makeVila(); } };
-      const U = o => { objs.push(this.addU(o)); return o; };
-      U(this.add.rectangle(0, 0, w, h, 0x05040c, 0.82).setOrigin(0).setInteractive());
-      let y = Math.max(20, h * 0.05);
-      U(this.add.text(w / 2, y, 'Vila Ribeirinha', TXT(Math.min(40, w / 11), '#ffd84a')).setOrigin(0.5, 0));
-      y += Math.min(40, w / 11) + 10;
-      U(this.add.text(w / 2, y, 'Você tem ' + this.vila.moedas + ' moedas. As melhorias valem para todas as noites.', TXT(15, '#dfe9ff')).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(w - 40));
-      y += 40;
-      const cols = w >= 720 ? 2 : 1, gap = h < 760 && cols === 1 ? 6 : 10, cw = cols === 2 ? Math.min(340, (w - 40 - gap) / 2) : Math.min(420, w - 24), ch = h < 760 && cols === 1 ? 58 : 66;   // celular baixinho: cartões mais justos
-      const x0 = w / 2 - (cols * cw + (cols - 1) * gap) / 2;
-      const M = window.LM_UI_PAINEL || { esq: 30, dir: 30, cima: 30, baixo: 30, escala: 1 }, sc = M.escala;
-      Object.keys(LM.VILA).forEach((k, i) => {
-        const V = LM.VILA[k], n = this.vila.nivel[k] || 0, max = V.preco.length, preco = V.preco[n];
-        const x = x0 + (i % cols) * (cw + gap), yy = y + Math.floor(i / cols) * (ch + gap);
-        const pode = preco !== undefined && this.vila.moedas >= preco;
-        let r;
-        if (this.textures.exists('img_ui_painel')) r = U(this.add.nineslice(x + cw / 2, yy, 'img_ui_painel', undefined, cw / sc, ch / sc, M.esq, M.dir, M.cima, M.baixo).setOrigin(0.5, 0).setScale(sc));
-        else r = U(this.add.rectangle(x + cw / 2, yy, cw, ch, 0x1d2a3f, 0.95).setOrigin(0.5, 0));
-        if (!pode && r.setTint) r.setTint(preco === undefined ? 0xd8f0c0 : 0x8a8a8a);
-        if (pode) { r.setInteractive({ useHandCursor: true }); r.on('pointerdown', (p, lx, ly, ev) => { ev && ev.stopPropagation(); this.comprar(k); }); }
-        const ic = ICONES_VILA[k], key = ic && (this.textures.exists('img_' + ic) ? 'img_' + ic : this.textures.exists(ic) ? ic : null);
-        let tx = x + 14;
-        if (key) { const im = U(this.add.image(tx + 18, yy + ch / 2, key)); im.setScale(34 / Math.max(im.width, im.height)); tx += 44; }
-        U(this.add.text(tx, yy + 8, V.name, TXT(16, '#ffffff')));
-        U(this.add.text(x + cw - 12, yy + 9, 'Nv ' + n + '/' + max, TXT(13, '#ffd84a')).setOrigin(1, 0));
-        U(this.add.text(tx, yy + 28, V.text, TXT(12, '#f1e3c2')).setWordWrapWidth(x + cw - 12 - tx - 70));
-        U(this.add.text(x + cw - 12, yy + 36, preco === undefined ? 'MÁXIMO' : preco + ' moedas', TXT(13, preco === undefined ? '#9fe87a' : pode ? '#ffd84a' : '#b0a090')).setOrigin(1, 0));
-      });
-      y += Math.ceil(Object.keys(LM.VILA).length / cols) * (ch + gap);
-      // heróis à venda (a Dançarina de carimbó)
-      for (const k of Object.keys(LM.HEROIS)) {
-        const Hh = LM.HEROIS[k];
-        if (!Hh.preco) continue;
-        const tem = heroiLiberado(this.vila, k), pode = !tem && this.vila.moedas >= Hh.preco;
-        const lw = cols === 2 ? cols * cw + gap : cw, x = w / 2 - lw / 2;
-        let r;
-        if (this.textures.exists('img_ui_painel')) r = U(this.add.nineslice(w / 2, y, 'img_ui_painel', undefined, lw / sc, ch / sc, M.esq, M.dir, M.cima, M.baixo).setOrigin(0.5, 0).setScale(sc));
-        else r = U(this.add.rectangle(w / 2, y, lw, ch, 0x1d2a3f, 0.95).setOrigin(0.5, 0));
-        if (!pode && r.setTint) r.setTint(tem ? 0xd8f0c0 : 0x8a8a8a);
-        if (pode) { r.setInteractive({ useHandCursor: true }); r.on('pointerdown', (p, lx, ly, ev) => { ev && ev.stopPropagation(); this.comprarHeroi(k); }); }
-        let tx = x + 14;
-        if (this.textures.exists('sh_' + k + '_parada')) { const im = U(this.add.image(tx + 20, y + ch - 6, 'sh_' + k + '_parada', 0).setOrigin(0.5, 1)); im.setScale((ch - 10) / im.height); tx += 46; }
-        U(this.add.text(tx, y + 8, 'Herói: ' + Hh.nome, TXT(16, '#ffffff')));
-        U(this.add.text(tx, y + 28, Hh.texto, TXT(12, '#f1e3c2')).setWordWrapWidth(x + lw - 12 - tx - 80));
-        U(this.add.text(x + lw - 12, y + 24, tem ? 'COMPRADA' : Hh.preco + ' moedas', TXT(13, tem ? '#9fe87a' : pode ? '#ffd84a' : '#b0a090')).setOrigin(1, 0));
-        y += ch + gap;
-      }
-      y += 8;
-      const bw = Math.min(260, w - 60), bh = 46;
+    // ---------- ajudas de tela ----------
+    opcoesPartida() { return Object.assign({}, this.escolha, { equip: this.vila.equip || {}, feitico: this.vila.feitico }); }
+    // refaz a heroína com as compras da Vila (antes de a noite começar)
+    refazHeroina() {
+      const S2 = LM.createGame(undefined, this.vila.nivel, this.opcoesPartida());
+      Object.assign(this.S.player, S2.player, { x: this.S.player.x, y: this.S.player.y }); this.S.bonus = S2.bonus; this.S.feitico = S2.feitico;
+    }
+    // botão de madeira com cipó (centro em cx, cy)
+    madeira(U, cx, cy, bw, bh, cb, tint) {
+      const M = window.LM_UI_PAINEL || { esq: 30, dir: 30, cima: 30, baixo: 30, escala: 1 }, s = M.escala;
       let b;
-      if (this.textures.exists('img_ui_painel')) b = U(this.add.nineslice(w / 2, y + bh / 2, 'img_ui_painel', undefined, bw / sc, bh / sc, M.esq, M.dir, M.cima, M.baixo).setScale(sc));
-      else b = U(this.add.rectangle(w / 2, y + bh / 2, bw, bh, 0x1d2a3f, 0.95));
-      b.setInteractive({ useHandCursor: true });
-      b.on('pointerdown', (p, lx, ly, ev) => { ev && ev.stopPropagation(); this.fecharVila(); });
-      U(this.add.text(w / 2, y + bh / 2, 'Voltar', TXT(20, '#fff3d0')).setOrigin(0.5));
+      if (this.textures.exists('img_ui_painel')) b = U(this.add.nineslice(cx, cy, 'img_ui_painel', undefined, bw / s, bh / s, M.esq, M.dir, M.cima, M.baixo).setScale(s));
+      else b = U(this.add.rectangle(cx, cy, bw, bh, 0x1d2a3f, 0.95));
+      if (tint && b.setTint) b.setTint(tint);
+      if (cb) {
+        b.setInteractive({ useHandCursor: true });
+        b.on('pointerover', () => b.setTint && b.setTint(0xffe8b0));
+        b.on('pointerout', () => { if (!b.setTint) return; if (tint) b.setTint(tint); else b.clearTint(); });
+        b.on('pointerdown', (p, lx, ly, ev) => { ev && ev.stopPropagation(); cb(); });
+      }
+      return b;
+    }
+    tela(fundo) {
+      this.closePanel();
+      const objs = [], U = o => { objs.push(this.addU(o)); return o; };
+      U(this.add.rectangle(0, 0, this.scale.width, this.scale.height, 0x05040c, fundo).setOrigin(0).setInteractive());
+      return { objs, U };
+    }
+    fecharTelas() { this.closePanel(); this.mode = 'start'; this.voltouEm = this.time.now; this.showStart(); }
+    clique() { const s = SOM(); if (s) { s.init(); s.tocar('alma'); } }
+    // margem de cima das telas: desce o conteúdo quando ele bateria nos botões de som e pausa (canto de cima, à direita)
+    topoTela(largura) { const w = this.scale.width, h = this.scale.height; return w / 2 + largura / 2 > w - 104 ? 76 : Math.max(10, h * 0.025); }
+    // põe no meio da altura tudo o que a tela criou (menos o fundo, que é o primeiro)
+    centrarTela(objs, y0, y1) {
+      const dy = Math.max(0, (this.scale.height - (y1 - y0)) / 2 - y0);
+      if (dy > 0) objs.forEach((o, i) => { if (i > 0) o.y += dy; });
+    }
+
+    // ---------- mapa da região: a trilha das fases ----------
+    abrirMapa() { this.mode = 'mapa'; this.clique(); this.painel = this.makeMapa(); }
+    makeMapa() {
+      const { objs, U } = this.tela(0.92), w = this.scale.width, h = this.scale.height;
+      const P = { objs, rebuild: () => { this.painel = this.makeMapa(); } };
+      const tt = Math.min(34, w / 12);
+      const tit = U(this.add.text(w / 2, 0, 'Para onde vamos?', TXT(tt, '#ffd84a')).setOrigin(0.5, 0));
+      let y = this.topoTela(tit.width);
+      tit.setY(y);
+      y += tt + 10;
+      // celular em pé: altura toda e corta as beiradas; com espaço: o mapa inteiro, quadrado;
+      // tela baixa (celular deitado): corta em cima e embaixo para a trilha ficar grande
+      const livreW = w - 24, livreH = h - y - 72, tem = this.textures.exists('img_mapa');
+      const fonte = tem ? this.textures.get('img_mapa').getSourceImage() : { width: 256, height: 256 };
+      const Tw = fonte.width, Th = fonte.height;
+      let s;
+      if (livreH > livreW * 1.15) s = Math.min(livreH, livreW * 1.8) / Th;
+      else if (Math.min(livreW, livreH) >= 300) s = Math.min(livreW, livreH) / Th;
+      else s = Math.max(0.5, Math.min(livreW / Tw, livreH / (0.72 * Th)));
+      const mw = Math.min(livreW, Tw * s), mh = Math.min(livreH, Th * s), visW = mw / s, visH = mh / s;
+      const cx0 = Phaser.Math.Clamp(0.54 * Tw - visW / 2, 0, Tw - visW), cy0 = Phaser.Math.Clamp(0.525 * Th - visH / 2, 0, Th - visH);
+      const mx = w / 2 - mw / 2, my = y, L = Math.min(mw, mh);
+      if (tem) U(this.add.image(mx - cx0 * s, my - cy0 * s, 'img_mapa').setOrigin(0).setScale(s).setCrop(cx0, cy0, visW, visH));
+      else U(this.add.rectangle(mx, my, mw, mh, 0x0d1a14).setOrigin(0));
+      const g = U(this.add.graphics());
+      g.lineStyle(5, 0x4a2e18, 1).strokeRect(mx - 3, my - 3, mw + 6, mh + 6);
+      g.lineStyle(2, 0xc89a5a, 1).strokeRect(mx - 3, my - 3, mw + 6, mh + 6);
+      const pt = q => [mx + (q[0] * Tw - cx0) * s, my + (q[1] * Th - cy0) * s];
+      const paradas = [
+        { fase: 1, nome: 'Beira do Rio', q: [0.44, 0.79] },
+        { fase: 2, nome: 'Mata Fechada', q: [0.52, 0.52] },
+        { fase: 0, nome: 'Em breve', q: [0.64, 0.25] },
+      ];
+      // trilha pontilhada: acesa até onde já dá para ir
+      const trilha = (a, b, aceso) => {
+        const [x1, y1] = pt(a.q), [x2, y2] = pt(b.q);
+        for (let t = 0.14; t < 0.88; t += 0.06) {
+          const x = x1 + (x2 - x1) * t + Math.sin(t * Math.PI) * L * 0.035, yy = y1 + (y2 - y1) * t;
+          g.fillStyle(aceso ? 0xffe08a : 0x8a8a8a, aceso ? 0.95 : 0.5).fillCircle(x, yy, Math.max(2, L / 170));
+        }
+      };
+      trilha(paradas[0], paradas[1], faseLiberada(this.vila, 2));
+      trilha(paradas[1], paradas[2], false);
+      const r = Math.max(15, L / 21);
+      const emBreve = this.add.text(w / 2, my + mh * 0.08, 'Em breve: novas lendas no fundo da mata!', TXT(15, '#ffe8a0')).setOrigin(0.5, 0).setPadding(8, 4, 8, 5).setBackgroundColor('#140c08dd').setAlpha(0).setWordWrapWidth(mw - 20).setAlign('center');
+      paradas.forEach(pa => {
+        const [x, yy] = pt(pa.q), aberta = !!pa.fase && faseLiberada(this.vila, pa.fase), atual = pa.fase === this.escolha.fase;
+        if (atual) {
+          const halo = U(this.add.image(x, yy, 'brilho').setTint(0xffd84a).setBlendMode(Phaser.BlendModes.ADD).setScale(r / 9));
+          this.tweens.add({ targets: halo, alpha: 0.3, scale: r / 7, duration: 750, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+        }
+        g.fillStyle(0x1a1210, 1).fillCircle(x, yy + 3, r + 2);
+        g.fillStyle(aberta ? (atual ? 0xffd84a : 0xf0c060) : 0x5a5a62, 1).fillCircle(x, yy, r);
+        g.lineStyle(3, 0x2a1206, 1).strokeCircle(x, yy, r);
+        if (pa.fase && !aberta) {                      // cadeado
+          g.fillStyle(0x2a2a30, 1).fillRect(x - r * 0.42, yy - r * 0.05, r * 0.84, r * 0.62);
+          g.lineStyle(Math.max(2, r * 0.16), 0x2a2a30, 1).strokeCircle(x, yy - r * 0.12, r * 0.3);
+        } else U(this.add.text(x, yy, pa.fase ? String(pa.fase) : '?', TXT(Math.round(r * 1.05), aberta ? '#2a1206' : '#d0d0d0')).setOrigin(0.5).setStroke('#0b0814', aberta ? 0 : Math.max(3, r / 5)));   // número escuro sem contorno: o 2 não vira 8
+        const venceu = pa.fase && this.vila.venceu && this.vila.venceu[pa.fase];
+        const lb = U(this.add.text(x, yy + r + 5, pa.nome + (venceu ? ' ★' : ''), TXT(15, aberta ? '#ffffff' : '#c0c0c0')).setOrigin(0.5, 0).setPadding(7, 3, 7, 4).setBackgroundColor('#140c08cc'));
+        if (pa.fase && !aberta) U(this.add.text(x, yy + r + 30, 'vença a Beira do Rio', TXT(11, '#f1b080')).setOrigin(0.5, 0).setPadding(5, 2, 5, 3).setBackgroundColor('#140c08cc'));
+        const alvo = U(this.add.rectangle(x, yy + r * 0.6, Math.max(r * 2.6, lb.width + 10), r * 3.4, 0x000000, 0.001).setInteractive({ useHandCursor: true }));
+        alvo.on('pointerdown', (p, lx, ly, ev) => {
+          ev && ev.stopPropagation();
+          if (pa.fase) this.abrirCartao(pa.fase);
+          else { emBreve.setAlpha(1); this.tweens.killTweensOf(emBreve); this.tweens.add({ targets: emBreve, alpha: 0, delay: 1800, duration: 500 }); }
+        });
+      });
+      U(emBreve);
+      const bw = Math.min(240, w - 60), bh = 44, by = Math.min(h - bh / 2 - 8, my + mh + 12 + bh / 2);
+      this.madeira(U, w / 2, by, bw, bh, () => this.fecharTelas());
+      U(this.add.text(w / 2, by, 'Voltar', TXT(19, '#fff3d0')).setOrigin(0.5));
       objs.forEach(o => o.setDepth(950));
       return P;
+    }
+
+    // ---------- cartão da fase: paisagem, eventos da noite e a heroína ----------
+    abrirCartao(f) { this.mode = 'cartao'; this.cartaoFase = f; this.cartaoHeroi = this.escolha.heroi; this.clique(); this.painel = this.makeCartaoFase(); }
+    makeCartaoFase() {
+      const f = this.cartaoFase, { objs, U } = this.tela(0.92), w = this.scale.width, h = this.scale.height;
+      const P = { objs, rebuild: () => { this.painel = this.makeCartaoFase(); } };
+      const curto = h < 460, baixo = h < 600, cw = Math.min(520, w - 20), px = w / 2 - cw / 2, folga = curto ? 6 : 10;
+      const tt = Math.min(curto ? 24 : 30, w / 13);
+      const tit = U(this.add.text(w / 2, 0, 'Fase ' + f + ' · ' + LM.FASES[f].nome, TXT(tt, '#ffd84a')).setOrigin(0.5, 0));
+      const topo = this.topoTela(tit.width), alto = h - topo > w * 1.3;
+      let y = topo;
+      const y0 = y;
+      tit.setY(y);
+      y += tt + folga;
+      // paisagem: o chão da fase, o rio na Beira do Rio e a sombra do chefe
+      const ph = curto ? 60 : baixo ? 84 : alto ? Phaser.Math.Clamp((h - topo) * 0.27, 120, 230) : Math.min(160, Math.max(100, h * 0.2));
+      const kc = f === 2 && this.textures.exists('img_tex_mata') ? 'img_tex_mata' : 'img_tex_chao';
+      if (this.textures.exists(kc)) U(this.add.tileSprite(px, y, cw, ph, kc).setOrigin(0).setTileScale(2).setTint(f === 2 ? 0x8798b4 : 0x93a8c2));
+      else U(this.add.rectangle(px, y, cw, ph, 0x1a2a20).setOrigin(0));
+      if (f === 1 && this.textures.exists('img_tex_agua')) U(this.add.tileSprite(px, y, cw * 0.26, ph, 'img_tex_agua').setOrigin(0).setTileScale(2).setTint(0xa8bcd6));
+      U(this.add.rectangle(px, y, cw, ph, 0x030b14, 0.3).setOrigin(0));
+      const pe = y + ph - 4;
+      const spr = (k, x, alt, tint, flip) => {
+        const c = this.sheets[k];
+        if (!c) return null;
+        const sp = U(this.add.sprite(x, pe, 'sh_' + k).setOrigin(0.5, 1).setFlipX(!!flip));
+        sp.play('a_' + k); sp.setScale(alt / c.fh);
+        if (tint) sp.setTint(tint);
+        return sp;
+      };
+      U(this.add.image(px + cw * 0.72, pe - ph * 0.35, 'brilho').setTint(f === 2 ? 0xff7a4a : 0xff9a2a).setBlendMode(Phaser.BlendModes.ADD).setScale(ph / 22).setAlpha(0.35));
+      spr(f === 2 ? 'mapinguari' : 'boitata', px + cw * 0.72, ph * (f === 2 ? 1.2 : 1.3), 0x50405a, f !== 2);
+      spr(f === 2 ? 'macaco' : 'visagem', px + cw * 0.42, ph * (f === 2 ? 0.75 : 0.95), 0x6a7290, true);
+      spr(f === 2 ? 'onca' : 'porco', px + cw * 0.9, ph * (f === 2 ? 0.95 : 0.6), 0x6a7290, false);
+      const gm = U(this.add.graphics());
+      gm.lineStyle(4, 0x4a2e18, 1).strokeRect(px - 2, y - 2, cw + 4, ph + 4);
+      gm.lineStyle(2, 0xc89a5a, 1).strokeRect(px - 2, y - 2, cw + 4, ph + 4);
+      y += ph + folga;
+      let ev = f === 2 ? '2:00 Estouro de queixadas  ·  2:45 Matinta Perera\n4:00 Neblina  ·  5:30 MAPINGUARI' : '2:00 Matinta Perera  ·  4:00 Pororoca\n5:30 BOITATÁ';
+      if (curto && w >= 560) ev = ev.replace('\n', '  ·  ');
+      const te = U(this.add.text(w / 2, y, ev, TXT(curto ? 12 : 14, '#dfe9ff')).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(cw));
+      y += te.height + (curto ? 4 : 8);
+      const aberta = faseLiberada(this.vila, f), linha = curto ? 18 : 22;
+      if (!aberta) { U(this.add.text(w / 2, y, 'Para abrir: vença a Beira do Rio', TXT(14, '#f1b080')).setOrigin(0.5, 0)); y += linha; }
+      else if (this.vila.venceu && this.vila.venceu[f]) { U(this.add.text(w / 2, y, 'Você já venceu esta noite ★', TXT(14, '#9fe87a')).setOrigin(0.5, 0)); y += linha; }
+      U(this.add.text(w / 2, y, 'Escolha a heroína', TXT(curto ? 14 : 16, '#ffffff')).setOrigin(0.5, 0));
+      y += curto ? 20 : 24;
+      const ks = Object.keys(LM.HEROIS), hw = Math.min(180, (cw - 12) / ks.length - 6);
+      const hh = curto ? 92 : baixo ? 104 : alto ? Phaser.Math.Clamp((h - topo) * 0.25, 130, 200) : Math.min(160, Math.max(118, h * 0.19));
+      ks.forEach((k, i) => {
+        const x = w / 2 + (i - (ks.length - 1) / 2) * (hw + 12), lib = heroiLiberado(this.vila, k), sel = this.cartaoHeroi === k, H = LM.HEROIS[k];
+        this.madeira(U, x, y + hh / 2, hw, hh, lib ? () => { this.cartaoHeroi = k; this.clique(); this.painel.rebuild(); } : null, sel ? 0xffd36a : lib ? null : 0x8a8a8a);
+        if (sel) U(this.add.image(x, y + hh * 0.45, 'brilho').setTint(0xffd84a).setBlendMode(Phaser.BlendModes.ADD).setScale(hh / 40).setAlpha(0.35));
+        const c = this.sheets[k + '_parada'];
+        if (c) {
+          const sp = U(this.add.sprite(x, y + hh - 32, 'sh_' + k + '_parada', 0).setOrigin(0.5, 1));
+          sp.setScale((hh - 52) / (c.fh * 0.9));
+          if (sel) sp.play('a_' + k + '_parada'); else if (!lib) sp.setTint(0x6a6a7a);
+        }
+        U(this.add.text(x, y + hh - 30, H.nome, TXT(13, lib ? '#ffffff' : '#c0c0c0')).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(hw - 10));
+        U(this.add.text(x, y + hh - 14, lib ? (sel ? 'ESCOLHIDA' : 'toque para escolher') : H.preco + ' moedas na Vila', TXT(11, sel ? '#ffd84a' : lib ? '#c9d6ea' : '#f1b080')).setOrigin(0.5, 0));
+      });
+      y += hh + (curto ? 8 : 12);
+      const pode = aberta && heroiLiberado(this.vila, this.cartaoHeroi);
+      const juntos = curto && w >= 560;                // tela deitada e baixa: os dois botões lado a lado
+      const bw = juntos ? 200 : Math.min(260, w - 60), bh = juntos ? 44 : 50, jx = juntos ? w / 2 - 110 : w / 2;
+      this.madeira(U, jx, y + bh / 2, bw, bh, pode ? () => this.jogar(f, this.cartaoHeroi) : null, pode ? 0xffe2a0 : 0x7a7a7a);
+      const tj = U(this.add.text(jx, y + bh / 2, pode ? 'Jogar' : 'Bloqueado', TXT(juntos ? 21 : 23, pode ? '#fff3d0' : '#bdbdbd')).setOrigin(0.5));
+      if (pode) this.tweens.add({ targets: tj, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      if (juntos) {
+        this.madeira(U, w / 2 + 110, y + bh / 2, 200, bh, () => this.abrirMapa(), 0xd8c8a8);
+        U(this.add.text(w / 2 + 110, y + bh / 2, 'Voltar ao mapa', TXT(16, '#fff3d0')).setOrigin(0.5));
+        y += bh;
+      } else {
+        y += bh + 8;
+        const vw = Math.min(220, w - 80);
+        this.madeira(U, w / 2, y + 20, vw, 40, () => this.abrirMapa(), 0xd8c8a8);
+        U(this.add.text(w / 2, y + 20, 'Voltar ao mapa', TXT(16, '#fff3d0')).setOrigin(0.5));
+        y += 40;
+      }
+      this.centrarTela(objs, y0, y);
+      objs.forEach(o => o.setDepth(950));
+      return P;
+    }
+    jogar(f, heroi) {
+      const mesma = f === this.S.fase && heroi === this.S.heroi;
+      this.escolha = { fase: f, heroi }; salvarEscolha(this.escolha);
+      if (mesma) { this.closePanel(); this.mode = 'start'; this.startPlay(); return; }
+      window.__lmComecar = true;                  // o mapa da fase precisa ser refeito: reinicia e já começa
+      this.scene.restart();
+    }
+
+    // ---------- Vila Ribeirinha: quatro barracas com moradores ----------
+    makeVila() {
+      const { objs, U } = this.tela(0.55), w = this.scale.width, h = this.scale.height;
+      const P = { objs, rebuild: () => { this.painel = this.makeVila(); } };
+      // cenário: chão de terra, o rio embaixo e lamparinas
+      if (this.textures.exists('img_tex_chao')) U(this.add.tileSprite(0, 0, w, h, 'img_tex_chao').setOrigin(0).setTileScale(2).setTint(0x6a7890));
+      const rioH = Math.min(90, h * 0.12);
+      if (this.textures.exists('img_tex_agua')) U(this.add.tileSprite(0, h - rioH, w, rioH, 'img_tex_agua').setOrigin(0).setTileScale(2).setTint(0x8aa0c0));
+      U(this.add.rectangle(0, h - rioH - 6, w, 8, 0x3b3328).setOrigin(0));
+      U(this.add.rectangle(0, 0, w, h, 0x030b14, 0.45).setOrigin(0));
+      U(this.add.image(0, 0, 'vinheta').setOrigin(0).setDisplaySize(w, h));
+      const tt = Math.min(36, w / 11);
+      const tit = U(this.add.text(w / 2, 0, 'Vila Ribeirinha', TXT(tt, '#ffd84a')).setOrigin(0.5, 0).setStroke('#2a1206', 6));
+      let y = this.topoTela(tit.width);
+      tit.setY(y);
+      y += tt + 6;
+      U(this.add.text(w / 2, y, 'Você tem ' + this.vila.moedas + ' moedas', TXT(16, '#ffe8a0')).setOrigin(0.5, 0));
+      y += 22;
+      const eq = this.vila.equip || {}, E = LM.EQUIPS, F = LM.FEITICOS;
+      const usando = 'Roupa: ' + (eq.roupa ? E.roupa[eq.roupa].nome : 'nenhuma') + '  ·  Amuleto: ' + (eq.amuleto ? E.amuleto[eq.amuleto].nome : 'nenhum') + '  ·  Feitiço: ' + (this.vila.feitico ? F[this.vila.feitico].nome : 'nenhum');
+      const tu = U(this.add.text(w / 2, y, usando, TXT(12, '#c9d6ea')).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(w - 30));
+      y += tu.height + 10;
+      const ks = Object.keys(LOJAS), cols = w >= 760 || (w >= 560 && h < 520) ? 4 : 2, linhas = Math.ceil(ks.length / cols), gap = 12;
+      const bw = Math.min(cols === 4 ? 300 : 230, (w - 24 - (cols - 1) * gap) / cols);
+      const bh = Math.max(120, Math.min(cols === 4 ? 320 : 230, (h - y - rioH - 70) / linhas - 34, bw * 1.15));
+      y = Math.max(y, y + (h - rioH - y - (linhas * (bh + 34 + gap) + 56)) / 2);     // barracas no meio da tela
+      ks.forEach((k, i) => {
+        const L = LOJAS[k], col = i % cols, lin = Math.floor(i / cols);
+        const cx = w / 2 + (col - (cols - 1) / 2) * (bw + gap), top = y + lin * (bh + 34 + gap);
+        this.barraca(U, k, L, cx, top, bw, bh);
+      });
+      const by = Math.min(h - 30, y + linhas * (bh + 34 + gap) + 22);
+      this.madeira(U, w / 2, by, Math.min(240, w - 60), 44, () => this.fecharVila());
+      U(this.add.text(w / 2, by, 'Voltar', TXT(19, '#fff3d0')).setOrigin(0.5));
+      objs.forEach(o => o.setDepth(950));
+      return P;
+    }
+    // uma barraca: toldo listrado, morador atrás do balcão e o nome embaixo
+    barraca(U, k, L, cx, top, bw, bh) {
+      const teto = bh * 0.2, balcao = top + bh * 0.64, x0 = cx - bw / 2;
+      U(this.add.image(cx, top + teto, 'brilho').setTint(0xffb45a).setBlendMode(Phaser.BlendModes.ADD).setScale(bw / 40, bh / 50).setAlpha(0.35));
+      const g = U(this.add.graphics());
+      g.fillStyle(0x1a120c, 0.92).fillRect(x0 + 12, top + teto, bw - 24, balcao - top - teto);
+      g.fillStyle(0x4a2e18, 1).fillRect(x0 + 6, top + teto * 0.5, 8, bh - teto * 0.5).fillRect(x0 + bw - 14, top + teto * 0.5, 8, bh - teto * 0.5);
+      const n = 6, lw = bw / n;
+      for (let i = 0; i < n; i++) {
+        g.fillStyle(i % 2 ? L.cor : 0xf3ead8, 1).fillRect(x0 + i * lw, top, lw + 1, teto);
+        g.fillTriangle(x0 + i * lw, top + teto, x0 + (i + 1) * lw, top + teto, x0 + (i + 0.5) * lw, top + teto + lw * 0.42);
+      }
+      g.lineStyle(2, 0x1a1210, 1).strokeRect(x0, top, bw, teto);
+      // morador
+      const alt = (balcao - top - teto) * 1.25;
+      let npc;
+      if (k === 'benzedeira' && this.textures.exists('img_benzedeira')) npc = U(this.add.image(cx, balcao + alt * 0.42, 'img_benzedeira').setOrigin(0.5, 1).setScale(alt / 161));
+      else if (this.textures.exists('npc_' + k)) npc = U(this.add.image(cx, balcao + alt * 0.42, 'npc_' + k).setOrigin(0.5, 1).setScale(alt / 24));
+      if (npc) this.tweens.add({ targets: npc, y: npc.y - 2, duration: 900 + Math.random() * 400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      // balcão com mercadoria
+      const g2 = U(this.add.graphics());
+      g2.fillStyle(0x7a4a22, 1).fillRect(x0 + 4, balcao, bw - 8, bh - (balcao - top));
+      g2.fillStyle(0x5a3214, 1).fillRect(x0 + 4, balcao, bw - 8, 5);
+      g2.lineStyle(2, 0x1a1210, 1).strokeRect(x0 + 4, balcao, bw - 8, bh - (balcao - top));
+      (L.balcao || []).forEach((ic, j) => {
+        const key = this.tex(ic);
+        if (!this.textures.exists(key)) return;
+        const im = U(this.add.image(x0 + bw * (j ? 0.81 : 0.19), balcao - 2, key).setOrigin(0.5, 1));
+        im.setScale(Math.min(46, bw * 0.17) / Math.max(im.width, im.height));
+      });
+      // nome
+      U(this.add.text(cx, top + bh + 4, L.nome + ' · ' + L.quem, TXT(14, '#ffffff')).setOrigin(0.5, 0).setPadding(6, 2, 6, 3).setBackgroundColor('#140c08cc'));
+      U(this.add.text(cx, top + bh + 22, L.sub, TXT(11, '#ffd84a')).setOrigin(0.5, 0));
+      const alvo = U(this.add.rectangle(cx, top + (bh + 34) / 2, bw, bh + 34, 0x000000, 0.001).setInteractive({ useHandCursor: true }));
+      alvo.on('pointerover', () => g.setAlpha(0.85)); alvo.on('pointerout', () => g.setAlpha(1));
+      alvo.on('pointerdown', (p, lx, ly, ev) => { ev && ev.stopPropagation(); this.abrirBarraca(k); });
+    }
+
+    // ---------- dentro da barraca: o que o morador vende ----------
+    abrirBarraca(k) { this.mode = 'vila'; this.lojaAberta = k; this.clique(); this.painel = this.makeBarraca(); }
+    makeBarraca() {
+      const k = this.lojaAberta, L = LOJAS[k], { objs, U } = this.tela(0.9), w = this.scale.width, h = this.scale.height;
+      const P = { objs, rebuild: () => { this.painel = this.makeBarraca(); } };
+      const cw = Math.min(520, w - 20), x0 = w / 2 - cw / 2, topo = this.topoTela(cw), alto = h - topo > w * 1.3;
+      let y = topo;
+      const y0 = y;
+      // morador falando
+      const rh = alto ? Math.min(150, h * 0.19) : Math.min(110, h * 0.15);
+      if (k === 'benzedeira' && this.textures.exists('img_benzedeira')) U(this.add.image(x0 + rh * 0.4, y + rh, 'img_benzedeira').setOrigin(0.5, 1).setScale(rh / 161));
+      else if (this.textures.exists('npc_' + k)) U(this.add.image(x0 + rh * 0.4, y + rh, 'npc_' + k).setOrigin(0.5, 1).setScale(rh / 24));
+      const bx = x0 + rh * 0.85;
+      const nm = U(this.add.text(bx, y + 2, L.nome + ' · ' + L.quem, TXT(20, '#ffd84a'))), cabe = x0 + cw - bx - 4;
+      if (nm.width > cabe) nm.setFontSize(Math.max(13, Math.floor(20 * cabe / nm.width)));     // nome comprido: letra menor
+      const bal = U(this.add.text(bx, y + 30, '"' + L.fala + '"', TXT(13, '#f1e3c2')).setWordWrapWidth(x0 + cw - bx - 4).setPadding(8, 5, 8, 6).setBackgroundColor('#2a1a10dd'));
+      y += Math.max(rh, 30 + bal.height) + 6;
+      U(this.add.text(w / 2, y, 'Você tem ' + this.vila.moedas + ' moedas', TXT(14, '#ffe8a0')).setOrigin(0.5, 0));
+      y += 22;
+      // a lista: uma coluna; na tela baixa e larga (celular deitado), duas colunas para caber tudo
+      const itens = L.itens, livre = h - y - 66, duas = livre / itens.length - 8 < 52 && w >= 560;
+      const cols = duas ? 2 : 1, colW = duas ? (Math.min(760, w - 20) - 10) / 2 : cw, linhas = Math.ceil(itens.length / cols);
+      const ch = Math.max(48, Math.min(alto ? 80 : 66, livre / linhas - 8));
+      itens.forEach(([tipo, chave], i) => {
+        const it = this.itemDaLoja(tipo, chave), col = i % cols, iy = y + Math.floor(i / cols) * (ch + 8);
+        const cx = w / 2 + (duas ? (col ? 1 : -1) * (colW / 2 + 5) : 0), xi = cx - colW / 2;
+        this.madeira(U, cx, iy + ch / 2, colW, ch, it.acao ? () => it.acao() : null, it.tint);
+        let tx = xi + 14;
+        if (it.icone) {
+          const key = it.icone.startsWith('sh_') ? it.icone : this.tex(it.icone);
+          if (this.textures.exists(key)) { const im = U(this.add.image(tx + 18, iy + ch / 2, key, it.icone.startsWith('sh_') ? 0 : undefined)); im.setScale((duas ? 30 : 34) / Math.max(im.width, im.height)); tx += duas ? 40 : 44; }
+        }
+        const ty = iy + Math.max(duas ? 4 : 6, (ch - 62) / 2);
+        U(this.add.text(tx, ty, it.nome, TXT(duas ? 14 : 16, '#ffffff')));
+        U(this.add.text(tx, ty + (duas ? 17 : 20), it.texto, TXT(duas ? 11 : 12, '#f1e3c2')).setWordWrapWidth(xi + colW - 12 - tx - (duas ? 80 : 92)).setLineSpacing(-3));
+        U(this.add.text(xi + colW - 12, iy + ch / 2, it.status, TXT(duas ? 12 : 13, it.cor)).setOrigin(1, 0.5).setAlign('right'));
+      });
+      y += linhas * (ch + 8);
+      const by = Math.min(h - 26, y + 26);
+      this.madeira(U, w / 2, by, Math.min(240, w - 60), 42, () => { this.clique(); this.painel = this.makeVila(); }, 0xd8c8a8);
+      U(this.add.text(w / 2, by, 'Voltar à vila', TXT(17, '#fff3d0')).setOrigin(0.5));
+      this.centrarTela(objs, y0, by + 21);
+      objs.forEach(o => o.setDepth(950));
+      return P;
+    }
+    // como cada coisa da barraca aparece e o que acontece ao tocar
+    itemDaLoja(tipo, k) {
+      const v = this.vila, moedas = v.moedas;
+      if (tipo === 'vila') {
+        const V = LM.VILA[k], n = v.nivel[k] || 0, preco = V.preco[n];
+        const pode = preco !== undefined && moedas >= preco;
+        return { icone: ICONES_VILA[k], nome: V.name + '  (Nv ' + n + '/' + V.preco.length + ')', texto: V.text, status: preco === undefined ? 'MÁXIMO' : preco + ' moedas',
+          cor: preco === undefined ? '#9fe87a' : pode ? '#ffd84a' : '#b0a090', tint: pode ? null : preco === undefined ? 0xd8f0c0 : 0x8a8a8a, acao: pode ? () => this.comprar(k) : null };
+      }
+      if (tipo === 'heroi') {
+        const H = LM.HEROIS[k], tem = heroiLiberado(v, k), pode = !tem && moedas >= H.preco;
+        return { icone: 'sh_' + k + '_parada', nome: 'Heroína: ' + H.nome, texto: H.texto, status: tem ? 'COMPRADA' : H.preco + ' moedas',
+          cor: tem ? '#9fe87a' : pode ? '#ffd84a' : '#b0a090', tint: tem ? 0xd8f0c0 : pode ? null : 0x8a8a8a, acao: pode ? () => this.comprarHeroi(k) : null };
+      }
+      // roupa, amuleto ou feitiço: compra uma vez e escolhe qual usar
+      const D = tipo === 'feitico' ? LM.FEITICOS[k] : LM.EQUIPS[tipo][k];
+      const tem = !!(v.itens && v.itens[k]), usando = tipo === 'feitico' ? v.feitico === k : !!(v.equip && v.equip[tipo] === k);
+      const pode = !tem && moedas >= D.preco;
+      return { icone: ICONES_ITEM[k], nome: D.nome, texto: D.texto, status: usando ? 'USANDO' : tem ? 'Usar' : D.preco + ' moedas',
+        cor: usando ? '#9fe87a' : tem ? '#7cf6ff' : pode ? '#ffd84a' : '#b0a090', tint: usando ? 0xd8f0c0 : (tem || pode) ? null : 0x8a8a8a,
+        acao: tem ? () => this.usarItem(tipo, k) : pode ? () => this.comprarItem(tipo, k, D.preco) : null };
+    }
+    comprarItem(tipo, k, preco) {
+      if (this.vila.moedas < preco) return;
+      this.vila.moedas -= preco; this.vila.itens = Object.assign({}, this.vila.itens, { [k]: true });
+      const s = SOM(); if (s) { s.init(); s.tocar('bau'); }
+      this.usarItem(tipo, k, true);
+    }
+    usarItem(tipo, k, comprou) {
+      if (tipo === 'feitico') this.vila.feitico = this.vila.feitico === k && !comprou ? null : k;     // tocar de novo tira
+      else { const e = Object.assign({}, this.vila.equip); e[tipo] = e[tipo] === k && !comprou ? null : k; this.vila.equip = e; }
+      salvarVila(this.vila); this.refazHeroina();
+      if (!comprou) this.clique();
+      this.painel.rebuild();
     }
 
     // tela de título: logo, a Pescadora com a lamparina e os monstros espreitando na sombra
@@ -608,10 +957,13 @@
       const U = o => { objs.push(this.addU(o)); return o; };
       U(this.add.rectangle(0, 0, w, h, 0x05040c, 0.45).setOrigin(0).setInteractive());
       U(this.add.image(0, 0, 'vinheta').setOrigin(0).setDisplaySize(w, h));
-      const tam = Math.min(88, w / 5.6);
-      let y = Math.max(26, h * 0.07);
+      // tela deitada e baixa (celular de lado): logo e cena à esquerda, botões à direita
+      const dois = h < 520 && w > h * 1.35;
+      const cxL = dois ? w * 0.29 : w / 2, cxR = dois ? w * 0.71 : w / 2, larg = dois ? w * 0.42 : w;
+      const tam = dois ? Math.min(76, larg / 4.4, h * 0.19) : Math.min(88, w / 5.6);
+      let y = dois ? Math.max(10, h * 0.04) : Math.max(26, h * 0.07);
       const logo = (txt, yy, size) => {
-        const t = U(this.add.text(w / 2, yy, txt, TXT(size, '#ffd84a')).setOrigin(0.5, 0).setStroke('#2a1206', Math.max(6, size / 6)).setShadow(0, 6, '#000000', 0, true, true));
+        const t = U(this.add.text(cxL, yy, txt, TXT(size, '#ffd84a')).setOrigin(0.5, 0).setStroke('#2a1206', Math.max(6, size / 6)).setShadow(0, 6, '#000000', 0, true, true));
         try { const g = t.context.createLinearGradient(0, 0, 0, t.height); g.addColorStop(0.15, '#fff3b0'); g.addColorStop(0.55, '#ffd84a'); g.addColorStop(0.95, '#e8801a'); t.setFill(g); } catch (e) {}
         return t;
       };
@@ -619,22 +971,20 @@
       const l2 = logo('da Mata', y + tam * 0.98, Math.round(tam * 0.62));
       [l1, l2].forEach((t, i) => { const y0 = t.y; t.setAlpha(0).setY(y0 - 30); this.tweens.add({ targets: t, y: y0, alpha: 1, duration: 650, delay: i * 140, ease: 'Back.Out' }); });
       y += tam * 0.98 + tam * 0.62 * 1.15;
-      const E = this.escolha, liberaFase = E.fase === 1 || fase2Liberada(this.vila), liberaHeroi = heroiLiberado(this.vila, E.heroi);
-      // seletor: setinhas dos lados trocam a opção (a tela se refaz com o mapa e a heroína escolhidos)
-      const seletor = (yy, texto, cor, campo) => {
-        U(this.add.text(w / 2, yy, texto, TXT(17, cor)).setOrigin(0.5, 0));
-        [-1, 1].forEach(dir => {
-          const x = w / 2 + dir * Math.min(175, w * 0.44);
-          const t = U(this.add.text(x, yy - 4, dir < 0 ? '<' : '>', TXT(24, '#ffd84a')).setOrigin(0.5, 0).setPadding(14, 2, 14, 6).setInteractive({ useHandCursor: true }));
-          t.on('pointerdown', (p, lx, ly, ev) => { ev && ev.stopPropagation(); this.trocarEscolha(campo, dir); });
-        });
-      };
-      seletor(y, 'Fase ' + E.fase + ' · ' + LM.FASES[E.fase].nome, liberaFase ? '#bfe6ff' : '#9a9a9a', 'fase');
-      y += 26;
-      if (!liberaFase) { U(this.add.text(w / 2, y, 'Vença a Beira do Rio para abrir', TXT(13, '#f1b080')).setOrigin(0.5, 0)); }
-      y += 18;
+      const E = this.escolha, liberaFase = faseLiberada(this.vila, E.fase), liberaHeroi = heroiLiberado(this.vila, E.heroi);
+      // coluna dos botões: embaixo do logo, ou à direita na tela deitada
+      let yb = dois ? Math.max(cxR + larg / 2 > w - 104 ? 76 : 14, (h - 250) / 2) : y;
+      // a noite escolhida num botão grande: tocar abre o mapa (fase) e o cartão (heroína)
+      const sw = Math.min(330, dois ? larg : w - 40), sh = 54;
+      this.madeira(U, cxR, yb + sh / 2, sw, sh, () => this.abrirMapa(), 0xffe2a0);
+      U(this.add.text(cxR, yb + sh / 2 - 9, 'Fase ' + E.fase + ' · ' + LM.FASES[E.fase].nome, TXT(17, '#fff3d0')).setOrigin(0.5));
+      U(this.add.text(cxR, yb + sh / 2 + 12, LM.HEROIS[E.heroi].nome + '   ·   trocar >', TXT(12, '#ffd84a')).setOrigin(0.5));
+      const brilhoChip = U(this.add.image(cxR, yb + sh / 2, 'brilho').setTint(0xffd84a).setBlendMode(Phaser.BlendModes.ADD).setScale(sw / 36, sh / 30).setAlpha(0.12));
+      this.tweens.add({ targets: brilhoChip, alpha: 0.32, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      yb += sh + 10;
       // cena: a heroína no meio e os monstros da fase na sombra
-      const cenaH = Phaser.Math.Clamp(h - y - 268, 80, 230), pe = y + cenaH;
+      const cenaY = dois ? y : yb;
+      const cenaH = dois ? Phaser.Math.Clamp(h - y - 12, 70, 210) : Phaser.Math.Clamp(h - yb - 214, 80, 230), pe = cenaY + cenaH;
       const spr = (k, x, alt, flip) => {
         const c = this.sheets[k];
         if (!c) { const im = U(this.add.image(x, pe, this.tex(/_parada$/.test(k) ? 'pescadora' : k)).setOrigin(0.5, 1)); im.setScale(alt / im.height); return im; }
@@ -642,50 +992,45 @@
         sp.play('a_' + k); sp.setScale(alt / c.fh);
         return sp;
       };
-      const lado = Math.min(170, w * 0.31);
-      U(this.add.image(w / 2, pe - cenaH * 0.4, 'brilho').setTint(0xffb45a).setBlendMode(Phaser.BlendModes.ADD).setScale(cenaH / 26).setAlpha(0.32));
+      const lado = dois ? Math.min(110, larg * 0.3) : Math.min(170, w * 0.31);
+      U(this.add.image(cxL, pe - cenaH * 0.4, 'brilho').setTint(0xffb45a).setBlendMode(Phaser.BlendModes.ADD).setScale(cenaH / 26).setAlpha(0.32));
       const mata = E.fase === 2 && this.sheets.macaco && this.sheets.mapinguari;
-      const vis = spr(mata ? 'macaco' : 'visagem', w / 2 - lado, cenaH * (mata ? 0.6 : 0.78), true).setTint(0x56627e).setAlpha(0.9);
-      const mat = spr(mata ? 'mapinguari' : 'matinta', w / 2 + lado, cenaH * (mata ? 1.05 : 0.92), false).setTint(0x4a4466);
+      const vis = spr(mata ? 'macaco' : 'visagem', cxL - lado, cenaH * (mata ? 0.6 : 0.78), true).setTint(0x56627e).setAlpha(0.9);
+      const mat = spr(mata ? 'mapinguari' : 'matinta', cxL + lado, cenaH * (mata ? 1.05 : 0.92), false).setTint(0x4a4466);
       this.tweens.add({ targets: vis, y: pe - 8, duration: 1300, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      U(this.add.image(w / 2, pe - 2, 'sombra').setScale(cenaH / 70));
-      const heroi = spr(this.hk + '_parada', w / 2, cenaH * 0.98, false);
+      U(this.add.image(cxL, pe - 2, 'sombra').setScale(cenaH / 70));
+      const heroi = spr(this.hk + '_parada', cxL, cenaH * 0.98, false);
       if (!liberaHeroi && heroi.setTint) heroi.setTint(0x6a6a7a);
       this.tweens.add({ targets: mat, x: mat.x - 5, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      y = pe + 12;
-      const H = LM.HEROIS[E.heroi];
-      seletor(y, H.nome, liberaHeroi ? '#ffe8c0' : '#9a9a9a', 'heroi');
-      y += 26;
-      U(this.add.text(w / 2, y, liberaHeroi ? H.texto : 'Compre na Vila por ' + H.preco + ' moedas', TXT(12, liberaHeroi ? '#c9d6ea' : '#f1b080')).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(w - 40));
-      y += 26;
+      if (!dois) yb = pe + 10;
       const pode = liberaFase && liberaHeroi;
+      if (!pode) U(this.add.text(cxR, yb, !liberaFase ? 'Esta fase abre quando você vencer a Beira do Rio' : 'Compre a ' + LM.HEROIS[E.heroi].nome + ' na Vila', TXT(13, '#f1b080')).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(larg - 40));
+      yb += 22;
       // botão de madeira
-      const cw = Math.min(300, w - 60), ch = 54;
+      const cw = Math.min(300, dois ? larg - 10 : w - 60), ch = 54;
       let b;
       if (this.textures.exists('img_ui_painel')) {
         const M = window.LM_UI_PAINEL || { esq: 30, dir: 30, cima: 30, baixo: 30, escala: 1 }, s = M.escala;
-        b = U(this.add.nineslice(w / 2, y + ch / 2, 'img_ui_painel', undefined, cw / s, ch / s, M.esq, M.dir, M.cima, M.baixo).setScale(s));
-      } else b = U(this.add.rectangle(w / 2, y + ch / 2, cw, ch, 0x1d2a3f, 0.95).setStrokeStyle(2, 0x7cf6ff, 0.8));
-      if (pode) {
-        b.setInteractive({ useHandCursor: true });
-        b.on('pointerover', () => b.setTint && b.setTint(0xffe8b0)); b.on('pointerout', () => b.clearTint && b.clearTint());
-        b.on('pointerdown', (p, lx, ly, ev) => { ev && ev.stopPropagation(); this.startPlay(); });
-      } else if (b.setTint) b.setTint(0x7a7a7a);
-      const bt = U(this.add.text(w / 2, y + ch / 2, pode ? 'Começar' : 'Bloqueado', TXT(24, pode ? '#fff3d0' : '#bdbdbd')).setOrigin(0.5));
+        b = U(this.add.nineslice(cxR, yb + ch / 2, 'img_ui_painel', undefined, cw / s, ch / s, M.esq, M.dir, M.cima, M.baixo).setScale(s));
+      } else b = U(this.add.rectangle(cxR, yb + ch / 2, cw, ch, 0x1d2a3f, 0.95).setStrokeStyle(2, 0x7cf6ff, 0.8));
+      b.setInteractive({ useHandCursor: true });
+      b.on('pointerover', () => b.setTint && b.setTint(0xffe8b0)); b.on('pointerout', () => b.clearTint && b.clearTint());
+      b.on('pointerdown', (p, lx, ly, ev) => { ev && ev.stopPropagation(); if (pode) this.startPlay(); else this.abrirMapa(); });
+      const bt = U(this.add.text(cxR, yb + ch / 2, pode ? 'Começar' : 'Escolher outra', TXT(24, '#fff3d0')).setOrigin(0.5));
       if (pode) this.tweens.add({ targets: bt, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-      y += ch + 10;
+      yb += ch + 10;
       // botão da Vila (melhorias permanentes)
       const vh = 42;
       let vb;
       if (this.textures.exists('img_ui_painel')) {
         const M = window.LM_UI_PAINEL || { esq: 30, dir: 30, cima: 30, baixo: 30, escala: 1 }, s = M.escala;
-        vb = U(this.add.nineslice(w / 2, y + vh / 2, 'img_ui_painel', undefined, cw / s, vh / s, M.esq, M.dir, M.cima, M.baixo).setScale(s));
-      } else vb = U(this.add.rectangle(w / 2, y + vh / 2, cw, vh, 0x1d2a3f, 0.95));
+        vb = U(this.add.nineslice(cxR, yb + vh / 2, 'img_ui_painel', undefined, cw / s, vh / s, M.esq, M.dir, M.cima, M.baixo).setScale(s));
+      } else vb = U(this.add.rectangle(cxR, yb + vh / 2, cw, vh, 0x1d2a3f, 0.95));
       vb.setInteractive({ useHandCursor: true }).setTint && vb.setTint(0xd8c8a8);
       vb.on('pointerdown', (p, lx, ly, ev) => { ev && ev.stopPropagation(); this.abrirVila(); });
-      U(this.add.text(w / 2, y + vh / 2, 'Vila  ·  ' + this.vila.moedas + ' moedas', TXT(17, '#ffd84a')).setOrigin(0.5));
-      y += vh + 14;
-      U(this.add.text(w / 2, y, 'Arraste o dedo na tela (celular) ou use WASD (PC).\nAs armas atacam sozinhas. Sobreviva até o ' + (E.fase === 2 ? 'Mapinguari!' : 'Boitatá!'), TXT(14, '#c9d6ea')).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(w - 30));
+      U(this.add.text(cxR, yb + vh / 2, 'Vila  ·  ' + this.vila.moedas + ' moedas', TXT(17, '#ffd84a')).setOrigin(0.5));
+      yb += vh + 14;
+      U(this.add.text(cxR, yb, 'Arraste o dedo na tela (celular) ou use WASD (PC).\nAs armas atacam sozinhas. Sobreviva até o ' + (E.fase === 2 ? 'Mapinguari!' : 'Boitatá!'), TXT(dois ? 12 : 14, '#c9d6ea')).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(dois ? larg : w - 30));
       objs.forEach(o => o.setDepth(950));
       return P;
     }
@@ -869,6 +1214,7 @@
         else if (t === 'aviso') s.tocar(this.S.fase === 2 ? 'estouro' : 'aviso');
         else if (t === 'pororoca') s.tocar('pororoca');
         else if (t === 'arremesso' || t === 'pancada' || t === 'pisao' || t === 'rugido' || t === 'tronco' || t === 'neblina') s.tocar(t);
+        else if (t === 'feitico') s.tocar(ev.key === 'reza' ? 'jaci' : ev.key === 'defumacao' ? 'curupira' : 'item');
         else if (t === 'estouro') s.tocar('estouro');
         else if (t === 'win') s.tocar('vitoria');
         else if (t === 'dead') s.tocar('derrota');
@@ -896,6 +1242,19 @@
       }
       else if (ev.type === 'rugido') { cam.shake(ev.forte ? 900 : 600, ev.forte ? 0.012 : 0.008); this.flashTela(0xff7a3a, ev.forte ? 0.35 : 0.2); this.socoZoom(0.04); if (!ev.forte) this.banner('RAAARGH! O rugido te deixou lenta!'); }
       else if (ev.type === 'tronco') cam.shake(150, 0.004);
+      else if (ev.type === 'feitico') {
+        const F = LM.FEITICOS[ev.key];
+        this.banner(F ? F.nome + '!' : '', false);
+        if (ev.key === 'banho') { this.flashTela(0x7cf6c0, 0.18); this.fxAnim('abate', ev.x, ev.y - 20, { s: 1.6, tint: 0xa8f0d0, alpha: 0.8 }); }
+        else if (ev.key === 'reza') this.flashTela(0xffe08a, 0.25);
+        else if (ev.key === 'defumacao') {
+          cam.shake(250, 0.005);
+          for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; this.fxAnim('abate', ev.x + Math.cos(a) * 110, ev.y + Math.sin(a) * 80 - 16, { s: 1.5, tint: 0xd8d8d8, alpha: 0.85, flip: i % 2 === 0 }); }
+          const an = this.addW(this.add.image(ev.x, ev.y, 'anel').setDepth(5400).setTint(0xcfcfcf).setScale(0.5, 0.35).setAlpha(0.9));
+          this.tweens.add({ targets: an, scaleX: 8, scaleY: 5.5, alpha: 0, duration: 520, ease: 'Quad.Out', onComplete: () => an.destroy() });
+        }
+      }
+      else if (ev.type === 'esquiva') this.fxAnim('abate', ev.x, ev.y - 22, { s: 0.6, tint: 0xffffff, alpha: 0.8 });
       else if (ev.type === 'mapinguari_prep' && ev.atk === 'rugido') {
         const b = this.img('puff', ev.x, ev.y - 60).setDepth(5200).setTint(0xff9a6a).setAlpha(0.6).setScale(1.5);
         this.tweens.add({ targets: b, scale: 4, alpha: 0, duration: 520, onComplete: () => b.destroy() });
@@ -1156,7 +1515,12 @@
         this.pl.setPosition(p.x, p.y + 9).setDepth(p.y).setFlipX(p.face < 0);
         if (!this.plLock) this.playPl(this.hk + (p.moving ? '_andando' : '_parada'));
       } else this.pl.setPosition(p.x, p.y - 20 + (p.moving ? Math.abs(Math.sin(time / 90)) * -3 : 0)).setDepth(p.y).setFlipX(p.face < 0);
-      this.pl.setAlpha(p.inv > 0 ? 0.55 + 0.45 * Math.sin(time / 30) : 1);
+      this.pl.setAlpha(p.inv > 0 && !(p.reza > 0) ? 0.55 + 0.45 * Math.sin(time / 30) : 1);
+      if (p.reza > 0 || this.escudo) {
+        if (!this.escudo) this.escudo = this.addW(this.add.image(0, 0, 'anel').setDepth(5455).setTint(0xffd84a).setBlendMode(Phaser.BlendModes.ADD));
+        this.escudo.setVisible(p.reza > 0);
+        if (p.reza > 0) this.escudo.setPosition(p.x, p.y - 22).setScale(1.5 + 0.08 * Math.sin(time / 90)).setAlpha(Math.min(1, p.reza * 2) * 0.9);
+      }
       if (p.inWater) this.pl.setTint(0xa8d8ff); else this.pl.clearTint();
       this.sombra.setPosition(p.x, p.y + 6);
       this.luzQuente.setPosition(p.x, p.y - 4).setAlpha(0.15 + 0.03 * Math.sin(time / 47) + 0.02 * Math.sin(time / 83));

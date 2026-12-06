@@ -66,6 +66,25 @@
     reviver: { name: 'Bênção da avó',     text: 'Levanta 1 vez por noite com meia vida', preco: [250] },
   };
 
+  // ---------- Vila: roupas, amuletos e feitiços (comprados nas barracas) ----------
+  const EQUIPS = {
+    roupa: {
+      camisa: { nome: 'Camisa de algodão grosso', texto: '+25 de vida máxima', preco: 100 },
+      chapeu: { nome: 'Chapéu de palha encantado', texto: 'Leva 10% menos dano', preco: 130 },
+      gibao:  { nome: 'Gibão de couro de vaqueiro', texto: 'Leva 20% menos dano, mas anda 6% mais devagar', preco: 200 },
+    },
+    amuleto: {
+      jade:  { nome: 'Muiraquitã de jade', texto: 'Puxa as almas 40% mais longe', preco: 100 },
+      dente: { nome: 'Dente de jacaré', texto: '+15% de dano em assombrados e chefes', preco: 150 },
+      figa:  { nome: 'Figa de guiné', texto: '8% de chance de não levar dano', preco: 170 },
+    },
+  };
+  const FEITICOS = {
+    banho:     { nome: 'Banho de cheiro', texto: 'Cura 45 de vida aos poucos. Recarga de 55 s.', recarga: 55, preco: 120 },
+    defumacao: { nome: 'Defumação', texto: 'A fumaça empurra os monstros em volta e deixa lentos. Recarga de 40 s.', recarga: 40, preco: 150 },
+    reza:      { nome: 'Reza forte', texto: '3 segundos sem levar dano. Recarga de 50 s.', recarga: 50, preco: 190 },
+  };
+
   // ---------- fases e heróis ----------
   const FASES = {
     1: { nome: 'Beira do Rio', rio: true },
@@ -254,7 +273,41 @@
     p.speedMul = H.veloz * (1 + 0.05 * b('veloz'));
     p.pickup = 90 * (1 + 0.15 * b('ima'));
     p.reviver = b('reviver');
+    // roupa e amuleto escolhidos na Vila
+    const eq = op.equip || {};
+    if (eq.roupa === 'camisa') { p.maxHp += 25; p.hp = p.maxHp; }
+    if (eq.roupa === 'chapeu') p.mDefesa *= 0.9;
+    if (eq.roupa === 'gibao') { p.mDefesa *= 0.8; p.speedMul *= 0.94; }
+    if (eq.amuleto === 'jade') p.pickup *= 1.4;
+    if (eq.amuleto === 'dente') p.mForte = 1.15;
+    if (eq.amuleto === 'figa') p.esquiva = 0.08;
+    // feitiço: um por noite, usado no botão (ou na barra de espaço)
+    S.feitico = FEITICOS[op.feitico] ? { key: op.feitico, cd: 0, max: FEITICOS[op.feitico].recarga } : null;
     return S;
+  }
+
+  function usarFeitico(S) {
+    const f = S.feitico, p = S.player;
+    if (!f || f.cd > 0 || S.state !== 'play') return false;
+    f.cd = f.max;
+    if (f.key === 'banho') p.curaT = 5;                      // cura 9 por segundo durante 5 s
+    else if (f.key === 'reza') { p.inv = Math.max(p.inv, 3); p.reza = 3; }
+    else if (f.key === 'defumacao') {
+      for (const e of S.enemies) {
+        if (e.dead || e.kind === 'seg') continue;
+        const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+        if (d > 250) continue;
+        if (!ENEMIES[e.kind].boss && !(e.estouro > 0)) {
+          const k = (260 - d) * 0.75 * (e.elite ? 0.5 : 1);
+          e.x = Math.max(S.minX + 6, Math.min(CFG.W - 6, e.x + dx / d * k));
+          e.y = Math.max(6, Math.min(CFG.H - 6, e.y + dy / d * k));
+        }
+        e.slow = Math.max(e.slow || 0, 3);
+        hurtEnemy(S, e, 15, true);
+      }
+    }
+    emit(S, 'feitico', { key: f.key, x: p.x, y: p.y });
+    return true;
   }
 
   // ---------- utilidades ----------
@@ -353,6 +406,7 @@
   function hurtEnemy(S, e, dmg, semEmpurrao) {
     if (e.dead) return;
     dmg *= S.player.mDano;                                   // Força do açaí
+    if (S.player.mForte && (e.elite || e.kind === 'seg' || ENEMIES[e.kind].boss)) dmg *= S.player.mForte;   // Dente de jacaré
     if (e.kind === 'seg') { e.flash = 0.08; e = S.boitata; if (!e || e.dead) return; dmg *= 0.6; }
     e.hp -= dmg; e.flash = 0.08;
     // empurrão: o monstro recua um pouco ao apanhar (chefes não; veneno e fogo também não empurram)
@@ -970,6 +1024,7 @@
   function hurtPlayer(S, dmg) {
     const p = S.player;
     if (p.inv > 0 || S.state !== 'play') return;
+    if (p.esquiva && S.rng() < p.esquiva) { p.inv = 0.3; emit(S, 'esquiva', { x: p.x, y: p.y }); return; }   // Figa de guiné
     dmg = Math.max(1, Math.round(dmg * p.mDefesa));           // Escama de pirarucu
     p.hp -= dmg; p.inv = 0.5;
     emit(S, 'hurt', { dmg });
@@ -995,6 +1050,9 @@
     p.naPoca = S.pocas.some(q => dist2(q.x, q.y, p.x, p.y) < q.r * q.r);
     if (p.naPoca) hurtPlayer(S, 4);
     p.lento = Math.max(0, (p.lento || 0) - dt);       // rugido do Mapinguari
+    p.reza = Math.max(0, (p.reza || 0) - dt);
+    if (p.curaT > 0) { p.curaT -= dt; p.hp = Math.min(p.maxHp, p.hp + 9 * dt); }   // banho de cheiro
+    if (S.feitico && S.feitico.cd > 0) S.feitico.cd = Math.max(0, S.feitico.cd - dt);
     const sp = CFG.PLAYER_SPEED * p.speedMul * (p.inWater ? 0.55 : 1) * (p.naPoca ? 0.7 : 1) * (p.lento > 0 ? 0.65 : 1);
     p.x += dx * sp * dt; p.y += dy * sp * dt;
     p.x = Math.max(S.minX + 22, Math.min(CFG.W - 24, p.x));
@@ -1172,7 +1230,7 @@
 
   function moedasDaPartida(S) { return Math.round(S.moedas * (1 + 0.2 * ((S.bonus && S.bonus.cofre) || 0))); }
 
-  const API = { VILA, FASES, HEROIS, moedasDaPartida, CFG, ENEMIES, WEAPONS, PASSIVES, MAX_ARMAS, createGame, update, choose, floodXAt, neblinaAt, nomeArma };
+  const API = { VILA, FASES, HEROIS, EQUIPS, FEITICOS, usarFeitico, moedasDaPartida, CFG, ENEMIES, WEAPONS, PASSIVES, MAX_ARMAS, createGame, update, choose, floodXAt, neblinaAt, nomeArma };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.LM = API;
 })(typeof window !== 'undefined' ? window : globalThis);

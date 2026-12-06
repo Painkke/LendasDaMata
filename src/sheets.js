@@ -56,6 +56,8 @@
     tex_mata:   { src: 'assets/tex_mata.png',   scale: 2 },
     castanha:   { src: 'assets/castanha.png',   scale: 0.75 },
     saia_roda:  { src: 'assets/saia_roda.png',  scale: 1 },
+    mapa:       { src: 'assets/mapa.png',       scale: 1 },
+    benzedeira: { src: 'assets/benzedeira.png', scale: 1 },
     tronco:     { src: 'assets/tronco.png',     scale: 1.2 },
     // armas e bênçãos novas
     dardo:          { src: 'assets/dardo.png',          scale: 0.75 },

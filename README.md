@@ -18,13 +18,19 @@ Survivors-like de folclore amazônico, feito em Phaser 3. Tem duas fases (**Beir
 
 ## Fase 2: Mata Fechada
 
-- Abre depois de vencer a Beira do Rio. No título, as setinhas trocam a fase e a heroína.
+- Abre depois de vencer a Beira do Rio (ou juntando 300 moedas, ou com 4 melhorias compradas na Vila).
 - Não tem rio: a mata é mais escura e cheia de sapopemas, troncos e cupinzeiros.
 - Monstros novos: **macaco assombrado** (vem em bando, guarda distância e joga castanhas) e **onça-espírito** (a linha vermelha avisa o bote; a assombrada dá dois botes seguidos). Visagens, morcegos e porcos também aparecem.
 - **2:00, estouro de queixadas:** dois paredões de porcos atravessam a tela (um de cada lado). As setas vermelhas mostram de onde vêm; cada paredão tem duas brechas.
 - **4:00, neblina:** a luz encolhe e os monstros surgem mais perto, até 5:00.
 - **5:30, Mapinguari:** anda devagar e alterna três golpes, sempre com aviso: **pisão** (uma onda de terra sai dele; o círculo laranja mostra até onde vai), **rugido** (a heroína fica lenta e os monstros correm mais) e **tronco** (as linhas vermelhas mostram por onde rola). Com metade da vida fica furioso: mais rápido, dois pisões, três troncos e chama macacos.
 - Números no topo do `src/logic.js` (`CFG`): `FASE2_VIDA`, `FASE2_MONSTROS`, `ESTOURO_T`, `NEBLINA_*`, `MAPINGUARI_T`, `MAPINGUARI_VIDA`.
+
+## Escolher a noite: mapa e cartão
+
+- No título, o botão grande mostra a noite escolhida (fase e heroína). Tocar nele abre o **mapa da região**, com a trilha pontilhada e uma parada por fase (a parada "Em breve" guarda lugar para as próximas).
+- Tocar numa parada abre o **cartão da fase**: a paisagem com os monstros, os eventos da noite com os horários, a escolha da heroína e o botão **Jogar**.
+- As telas se ajeitam sozinhas ao celular em pé, ao celular deitado e ao PC. O mapa é a arte `assets/mapa.png` (do SpriteCook); a posição de cada parada fica em `paradas`, dentro de `makeMapa()` no `src/game.js`.
 
 ## Heroínas
 
@@ -79,8 +85,20 @@ Se uma arte faltar, o jogo volta sozinho para a arte provisória desenhada no c�
 ## Vila e moedas
 
 - Monstros às vezes soltam **moedas** (assombrados soltam 3, a Matinta 15, o Boitatá 40 e o Mapinguari 45). Elas ficam guardadas mesmo quando a noite vence.
-- Na **Vila Ribeirinha** (botão no título ou no fim da partida) as moedas compram melhorias para sempre: Coração forte, Braço de pescador, Canoa ligeira, Olho de coruja, Cofre de cuia e Bênção da avó (levanta uma vez por noite). A Dançarina de carimbó também é comprada lá.
-- O progresso fica salvo no navegador (`localStorage`, chave `lm_vila`). Preços e efeitos ficam em `VILA`, no `src/logic.js`.
+- A **Vila Ribeirinha** (botão no título ou no fim da partida) tem quatro barracas, cada uma com um morador:
+
+| Barraca | O que vende |
+|---|---|
+| Ferreiro (Seu Dico) | Braço de pescador (dano) e Canoa ligeira (velocidade) |
+| Costureira (Dona Socorro) | Coração forte (vida), as **roupas** e a Dançarina de carimbó |
+| Erveira (Dona Zefa) | Olho de coruja (ímã) e os **feitiços** |
+| Benzedeira (Vó Benedita) | Bênção da avó (levanta uma vez por noite), Cofre de cuia e os **amuletos** |
+
+- **Roupas** (uma por vez): Camisa de algodão grosso (+25 de vida), Chapéu de palha encantado (10% menos dano) e Gibão de couro de vaqueiro (20% menos dano, mas anda 6% mais devagar).
+- **Amuletos** (um por vez): Muiraquitã de jade (puxa as almas 40% mais longe), Dente de jacaré (+15% de dano em assombrados e chefes) e Figa de guiné (8% de chance de não levar dano).
+- **Feitiços** (leva um por noite): Banho de cheiro (cura 45 de vida aos poucos), Defumação (a fumaça empurra os monstros em volta e deixa lentos) e Reza forte (3 segundos sem levar dano). Na partida, o feitiço é o botão redondo no canto de baixo, à direita; no PC também sai com **E** ou **Espaço**. Depois de usar, ele recarrega (o número no botão mostra os segundos).
+- Roupas, amuletos e feitiços são comprados uma vez só; depois é só tocar para usar ou tirar.
+- O progresso fica salvo no navegador (`localStorage`, chave `lm_vila`). Melhorias em `VILA`, roupas e amuletos em `EQUIPS`, feitiços em `FEITICOS` (todos no `src/logic.js`). As barracas, os moradores e as falas ficam em `LOJAS`, no `src/game.js`. A Benzedeira é arte do SpriteCook (`assets/benzedeira.png`); os outros três moradores são desenhados no código (`NPC_PIX`).
 
 ## Modo de teste
 
