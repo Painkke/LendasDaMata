@@ -30,6 +30,7 @@ Survivors-like de folclore amazônico, feito em Phaser 3. Tem duas fases (**Beir
 
 - No título, o botão grande mostra a noite escolhida (fase e heroína). Tocar nele abre o **mapa da região**, com a trilha pontilhada e uma parada por fase (a parada "Em breve" guarda lugar para as próximas).
 - Tocar numa parada abre o **cartão da fase**: a paisagem com os monstros, os eventos da noite com os horários, a escolha da heroína e o botão **Jogar**.
+- **Dificuldade da noite**, escolhida no cartão: *Tranquila* (monstros com 25% menos vida, 15% menos monstros, paga 0,75x moedas), *Normal* e *Brava* (35% mais vida, 25% mais monstros, chefes 12% mais rápidos, paga 1,5x moedas). Vencer na Brava ganha uma segunda estrela no mapa. Os números ficam em `DIFICULDADES`, no `src/logic.js`.
 - As telas se ajeitam sozinhas ao celular em pé, ao celular deitado e ao PC. O mapa é a arte `assets/mapa.png` (do SpriteCook); a posição de cada parada fica em `paradas`, dentro de `makeMapa()` no `src/game.js`.
 
 ## Heroínas
@@ -98,6 +99,7 @@ Se uma arte faltar, o jogo volta sozinho para a arte provisória desenhada no c�
 - **Amuletos** (um por vez): Muiraquitã de jade (puxa as almas 40% mais longe), Dente de jacaré (+15% de dano em assombrados e chefes) e Figa de guiné (8% de chance de não levar dano).
 - **Feitiços** (leva um por noite): Banho de cheiro (cura 45 de vida aos poucos), Defumação (a fumaça empurra os monstros em volta e deixa lentos) e Reza forte (3 segundos sem levar dano). Na partida, o feitiço é o botão redondo no canto de baixo, à direita; no PC também sai com **E** ou **Espaço**. Depois de usar, ele recarrega (o número no botão mostra os segundos).
 - Roupas, amuletos e feitiços são comprados uma vez só; depois é só tocar para usar ou tirar.
+- **Passar progresso** (botão na Vila): gera um código (começa com `LM1-`) com moedas, compras, heroínas e noites vencidas. Copie num lugar (app ou link do Claude) e cole no outro; o jogo mostra quantas moedas o código tem e pede confirmação antes de trocar.
 - O progresso fica salvo no navegador (`localStorage`, chave `lm_vila`). Melhorias em `VILA`, roupas e amuletos em `EQUIPS`, feitiços em `FEITICOS` (todos no `src/logic.js`). As barracas, os moradores e as falas ficam em `LOJAS`, no `src/game.js`. A Benzedeira é arte do SpriteCook (`assets/benzedeira.png`); os outros três moradores são desenhados no código (`NPC_PIX`).
 
 ## Modo de teste

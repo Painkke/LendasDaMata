@@ -36,7 +36,7 @@ function nota(o, S) {
 let vit = 0, soma = 0, nivs = 0, chefe = [], mortes = [];
 let tacS = 0, tacP = 0;
 for (let s = 1; s <= N; s++) {
-  const S = LM.createGame(s * 104729, {}, { fase: +process.env.FASE || 1, heroi: process.env.HEROI || 'pescadora' }); let tb = null;
+  const S = LM.createGame(s * 104729, JSON.parse(process.env.BONUS || '{}'), { fase: +process.env.FASE || 1, heroi: process.env.HEROI || 'pescadora', dif: process.env.DIF || 'normal' }); let tb = null;
   while (S.state !== 'dead' && S.state !== 'win' && S.t < 480) {
     LM.update(S, bot(S), 1 / 60);
     if (S.state === 'levelup') { let bi = 0, bn = -1; S.offer.forEach((o, i) => { const n = nota(o, S); if (n > bn) { bn = n; bi = i; } }); LM.choose(S, bi); }

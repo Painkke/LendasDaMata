@@ -40,7 +40,7 @@ class Scene {
 }
 const Phaser = { Scene, Game: function (cfg) { this.cfg = cfg; }, Math: { Clamp: (v, a, b) => Math.max(a, Math.min(b, v)) }, BlendModes: { ADD: 1 }, Scale: { RESIZE: 0 }, AUTO: 0 };
 
-const ctx = { window: {}, Phaser, console, Math, Map, Set, Object, Array, String, Number, Date, Promise, setTimeout, JSON };
+const ctx = { btoa: t => Buffer.from(t, 'binary').toString('base64'), atob: t => Buffer.from(t, 'base64').toString('binary'), escape, unescape, encodeURIComponent, decodeURIComponent, window: {}, Phaser, console, Math, Map, Set, Object, Array, String, Number, Date, Promise, setTimeout, JSON };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
 for (const f of ['src/sheets.js', 'src/decor.js', 'src/audio.js', 'src/art.js', 'src/logic.js', 'src/game.js']) vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: f });
@@ -176,6 +176,15 @@ for (let seed = 1; seed <= 3; seed++) {
       sc3.fecharVila();
     }
     console.log('telas em 6 tamanhos: ok');
+    // dificuldade e código de progresso
+    sc3.scale.width = 390; sc3.scale.height = 800; sc3.abrirCartao(1); sc3.cartaoDif = 'brava'; sc3.painel.rebuild();
+    sc3.restarted = false; sc3.jogar(1, 'pescadora', 'brava'); if (!sc3.restarted || JSON.parse(store.lm_escolha).dif !== 'brava') { fails++; console.log('dificuldade não foi escolhida'); }
+    const cod = ctx.LM_CODIGO.gerarCodigo({ moedas: 777, nivel: { vida: 2 }, itens: { figa: true } }, { fase: 2, heroi: 'dancarina', dif: 'brava' });
+    const lido = ctx.LM_CODIGO.lerCodigo(' ' + cod + '\n');
+    if (!lido || lido.v.moedas !== 777 || lido.e.dif !== 'brava') { fails++; console.log('código de progresso falhou'); }
+    if (ctx.LM_CODIGO.lerCodigo(cod.replace('LM1-e', 'LM1-f'))) { fails++; console.log('código estragado passou'); }
+    const Sb = ctx.LM.createGame(1, {}, { dif: 'brava' }); Sb.moedas = 10;
+    console.log('dificuldade e código: ok, código com', cod.length, 'letras, 10 moedas na brava =', ctx.LM.moedasDaPartida(Sb));
   }
 }
 console.log(fails ? 'FALHOU' : 'OK: cena rodou sem erros');

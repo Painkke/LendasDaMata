@@ -85,6 +85,13 @@
     reza:      { nome: 'Reza forte', texto: '3 segundos sem levar dano. Recarga de 50 s.', recarga: 50, preco: 190 },
   };
 
+  // ---------- dificuldade da noite (escolhida no cartão da fase) ----------
+  const DIFICULDADES = {
+    tranquila: { nome: 'Tranquila', texto: 'Monstros mais fracos e em menor número', vida: 0.75, monstros: 0.85, chefe: 1, moedas: 0.75 },
+    normal:    { nome: 'Normal', texto: 'A noite como ela é', vida: 1, monstros: 1, chefe: 1, moedas: 1 },
+    brava:     { nome: 'Brava', texto: 'Monstros mais fortes, mais numerosos e chefe mais rápido. Paga 1,5x moedas', vida: 1.35, monstros: 1.25, chefe: 1.12, moedas: 1.5 },
+  };
+
   // ---------- fases e heróis ----------
   const FASES = {
     1: { nome: 'Beira do Rio', rio: true },
@@ -247,7 +254,7 @@
   // opcoes = { fase: 1 ou 2, heroi: 'pescadora' ou 'dancarina' }
   function createGame(seed, bonus, opcoes) {
     bonus = bonus || {};
-    const op = opcoes || {}, fase = FASES[op.fase] ? op.fase : 1, heroi = HEROIS[op.heroi] ? op.heroi : 'pescadora', H = HEROIS[heroi];
+    const op = opcoes || {}, dif = DIFICULDADES[op.dif] ? op.dif : 'normal', D = DIFICULDADES[dif], fase = FASES[op.fase] ? op.fase : 1, heroi = HEROIS[op.heroi] ? op.heroi : 'pescadora', H = HEROIS[heroi];
     const minX = FASES[fase].rio ? CFG.RIVER : 0;      // sem rio, o mapa vai até a borda
     const rng = mulberry32(seed || (Date.now() & 0xffffffff));
     const S = {
@@ -258,7 +265,7 @@
         mDano: 1, mCd: 1, mArea: 1, extra: 0, mDefesa: 1,
         inWater: false, moving: false,
       },
-      fase, heroi, minX, neblina: 0, ondas: [], mapinguari: null,
+      fase, heroi, dif, D, minX, neblina: 0, ondas: [], mapinguari: null,
       weapons: { [H.arma]: { lvl: 1, cd: 0.5 } },
       passives: {},
       enemies: [], projs: [], eprojs: [], effects: [], gems: [], orbs: [], pocas: [], chuvas: [],
@@ -337,9 +344,10 @@
     const d = ENEMIES[kind];
     // os monstros ficam mais fortes com o tempo e com o nível da Pescadora (as armas crescem rápido)
     const L = S.player.level;
-    const hpMul = d.boss ? 1 : (1 + S.t / 150) * (1 + CFG.VIDA_POR_NIVEL * (L - 1)) * (elite ? CFG.ELITE_VIDA : 1) * (S.fase === 2 ? CFG.FASE2_VIDA : 1);
-    const hp = kind === 'boitata' ? Math.max(d.hp, CFG.BOITATA_VIDA * L * L) : kind === 'mapinguari' ? Math.max(d.hp, CFG.MAPINGUARI_VIDA * L * L)
-      : kind === 'matinta' ? Math.max(d.hp, 200 + CFG.MATINTA_VIDA * L * L) : d.hp * hpMul;
+    const hpMul = d.boss ? 1 : (1 + S.t / 150) * (1 + CFG.VIDA_POR_NIVEL * (L - 1)) * (elite ? CFG.ELITE_VIDA : 1) * (S.fase === 2 ? CFG.FASE2_VIDA : 1) * S.D.vida;
+    const hpChefe = Math.sqrt(S.D.vida);           // chefes: a dificuldade pesa menos (são um alvo só)
+    const hp = kind === 'boitata' ? Math.max(d.hp, CFG.BOITATA_VIDA * L * L) * hpChefe : kind === 'mapinguari' ? Math.max(d.hp, CFG.MAPINGUARI_VIDA * L * L) * hpChefe
+      : kind === 'matinta' ? Math.max(d.hp, 200 + CFG.MATINTA_VIDA * L * L) * hpChefe : d.hp * hpMul;
     const e = {
       id: S.nextId++, kind, x, y, hp, maxHp: hp, r: d.r * (elite ? 1.4 : 1), elite: !!elite,
       flash: 0, slow: 0, dead: false, face: 1, phase: S.rng() * TAU,
@@ -379,6 +387,7 @@
   function spawner(S, dt) {
     let rate = (0.75 + S.t / 64 + Math.pow(S.t / 145, 2)) * (1 + CFG.MAIS_MONSTROS_POR_NIVEL * (S.player.level - 1));    // monstros por segundo
     if (S.fase === 2) rate *= CFG.FASE2_MONSTROS;
+    rate *= S.D.monstros;
     if (S.boitata) rate *= 0.45;
     if (S.mapinguari) rate *= 0.33;     // na luta com o Mapinguari vêm menos monstros (a mata já é cheia)
     if (S.fase === 1 && S.t >= CFG.FLOOD_START && S.t < CFG.FLOOD_END) rate *= 0.8;
@@ -493,7 +502,7 @@
       if (e.tonto > 0) { e.tonto -= dt; continue; }  // tonto com o sopro do Curupira: fica parado
       let dx = p.x - e.x, dy = p.y - e.y;
       const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
-      let sp = d.speed * (e.slow > 0 ? 0.45 : 1) * (d.boss ? 1 : whistleMul * (1 + S.t / 1400)) * (e.elite ? 1.1 : 1);
+      let sp = d.speed * (e.slow > 0 ? 0.45 : 1) * (d.boss ? S.D.chefe : whistleMul * (1 + S.t / 1400)) * (e.elite ? 1.1 : 1);
       if (!d.flying && e.x < S.floodX) sp *= 0.55;
       if (d.wobble) { const w = Math.sin(S.t * 6 + e.phase) * 0.7; const nx = dx - dy * w, ny = dy + dx * w; const l = Math.hypot(nx, ny) || 1; dx = nx / l; dy = ny / l; }
 
@@ -654,7 +663,7 @@
       emit(S, 'mapinguari_prep', { atk: e.atk, x: e.x, y: e.y, ang: e.mira });
       return;
     }
-    const sp = ENEMIES.mapinguari.speed * (e.fase2 ? 1.35 : 1) * (e.slow > 0 ? 0.6 : 1);
+    const sp = ENEMIES.mapinguari.speed * S.D.chefe * (e.fase2 ? 1.35 : 1) * (e.slow > 0 ? 0.6 : 1);
     e.x += dx / len * sp * dt; e.y += dy / len * sp * dt;
     if (Math.abs(dx) > 8) e.face = dx > 0 ? 1 : -1;
     e.x = Math.max(S.minX + 30, Math.min(CFG.W - 30, e.x)); e.y = Math.max(30, Math.min(CFG.H - 30, e.y));
@@ -735,7 +744,7 @@
         }
       }
     }
-    const sp = ENEMIES.boitata.speed * (e.slow > 0 ? 0.6 : 1) * (e.fase2 ? 1.3 : 1);
+    const sp = ENEMIES.boitata.speed * S.D.chefe * (e.slow > 0 ? 0.6 : 1) * (e.fase2 ? 1.3 : 1);
     e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt;
     e.x = Math.max(S.minX + 20, Math.min(CFG.W - 20, e.x));
     e.y = Math.max(20, Math.min(CFG.H - 20, e.y));
@@ -1228,9 +1237,9 @@
     return S;
   }
 
-  function moedasDaPartida(S) { return Math.round(S.moedas * (1 + 0.2 * ((S.bonus && S.bonus.cofre) || 0))); }
+  function moedasDaPartida(S) { return Math.round(S.moedas * (1 + 0.2 * ((S.bonus && S.bonus.cofre) || 0)) * ((S.D && S.D.moedas) || 1)); }
 
-  const API = { VILA, FASES, HEROIS, EQUIPS, FEITICOS, usarFeitico, moedasDaPartida, CFG, ENEMIES, WEAPONS, PASSIVES, MAX_ARMAS, createGame, update, choose, floodXAt, neblinaAt, nomeArma };
+  const API = { VILA, DIFICULDADES, FASES, HEROIS, EQUIPS, FEITICOS, usarFeitico, moedasDaPartida, CFG, ENEMIES, WEAPONS, PASSIVES, MAX_ARMAS, createGame, update, choose, floodXAt, neblinaAt, nomeArma };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.LM = API;
 })(typeof window !== 'undefined' ? window : globalThis);

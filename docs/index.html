@@ -1155,6 +1155,13 @@
     reza:      { nome: 'Reza forte', texto: '3 segundos sem levar dano. Recarga de 50 s.', recarga: 50, preco: 190 },
   };
 
+  // ---------- dificuldade da noite (escolhida no cartão da fase) ----------
+  const DIFICULDADES = {
+    tranquila: { nome: 'Tranquila', texto: 'Monstros mais fracos e em menor número', vida: 0.75, monstros: 0.85, chefe: 1, moedas: 0.75 },
+    normal:    { nome: 'Normal', texto: 'A noite como ela é', vida: 1, monstros: 1, chefe: 1, moedas: 1 },
+    brava:     { nome: 'Brava', texto: 'Monstros mais fortes, mais numerosos e chefe mais rápido. Paga 1,5x moedas', vida: 1.35, monstros: 1.25, chefe: 1.12, moedas: 1.5 },
+  };
+
   // ---------- fases e heróis ----------
   const FASES = {
     1: { nome: 'Beira do Rio', rio: true },
@@ -1317,7 +1324,7 @@
   // opcoes = { fase: 1 ou 2, heroi: 'pescadora' ou 'dancarina' }
   function createGame(seed, bonus, opcoes) {
     bonus = bonus || {};
-    const op = opcoes || {}, fase = FASES[op.fase] ? op.fase : 1, heroi = HEROIS[op.heroi] ? op.heroi : 'pescadora', H = HEROIS[heroi];
+    const op = opcoes || {}, dif = DIFICULDADES[op.dif] ? op.dif : 'normal', D = DIFICULDADES[dif], fase = FASES[op.fase] ? op.fase : 1, heroi = HEROIS[op.heroi] ? op.heroi : 'pescadora', H = HEROIS[heroi];
     const minX = FASES[fase].rio ? CFG.RIVER : 0;      // sem rio, o mapa vai até a borda
     const rng = mulberry32(seed || (Date.now() & 0xffffffff));
     const S = {
@@ -1328,7 +1335,7 @@
         mDano: 1, mCd: 1, mArea: 1, extra: 0, mDefesa: 1,
         inWater: false, moving: false,
       },
-      fase, heroi, minX, neblina: 0, ondas: [], mapinguari: null,
+      fase, heroi, dif, D, minX, neblina: 0, ondas: [], mapinguari: null,
       weapons: { [H.arma]: { lvl: 1, cd: 0.5 } },
       passives: {},
       enemies: [], projs: [], eprojs: [], effects: [], gems: [], orbs: [], pocas: [], chuvas: [],
@@ -1407,9 +1414,10 @@
     const d = ENEMIES[kind];
     // os monstros ficam mais fortes com o tempo e com o nível da Pescadora (as armas crescem rápido)
     const L = S.player.level;
-    const hpMul = d.boss ? 1 : (1 + S.t / 150) * (1 + CFG.VIDA_POR_NIVEL * (L - 1)) * (elite ? CFG.ELITE_VIDA : 1) * (S.fase === 2 ? CFG.FASE2_VIDA : 1);
-    const hp = kind === 'boitata' ? Math.max(d.hp, CFG.BOITATA_VIDA * L * L) : kind === 'mapinguari' ? Math.max(d.hp, CFG.MAPINGUARI_VIDA * L * L)
-      : kind === 'matinta' ? Math.max(d.hp, 200 + CFG.MATINTA_VIDA * L * L) : d.hp * hpMul;
+    const hpMul = d.boss ? 1 : (1 + S.t / 150) * (1 + CFG.VIDA_POR_NIVEL * (L - 1)) * (elite ? CFG.ELITE_VIDA : 1) * (S.fase === 2 ? CFG.FASE2_VIDA : 1) * S.D.vida;
+    const hpChefe = Math.sqrt(S.D.vida);           // chefes: a dificuldade pesa menos (são um alvo só)
+    const hp = kind === 'boitata' ? Math.max(d.hp, CFG.BOITATA_VIDA * L * L) * hpChefe : kind === 'mapinguari' ? Math.max(d.hp, CFG.MAPINGUARI_VIDA * L * L) * hpChefe
+      : kind === 'matinta' ? Math.max(d.hp, 200 + CFG.MATINTA_VIDA * L * L) * hpChefe : d.hp * hpMul;
     const e = {
       id: S.nextId++, kind, x, y, hp, maxHp: hp, r: d.r * (elite ? 1.4 : 1), elite: !!elite,
       flash: 0, slow: 0, dead: false, face: 1, phase: S.rng() * TAU,
@@ -1449,6 +1457,7 @@
   function spawner(S, dt) {
     let rate = (0.75 + S.t / 64 + Math.pow(S.t / 145, 2)) * (1 + CFG.MAIS_MONSTROS_POR_NIVEL * (S.player.level - 1));    // monstros por segundo
     if (S.fase === 2) rate *= CFG.FASE2_MONSTROS;
+    rate *= S.D.monstros;
     if (S.boitata) rate *= 0.45;
     if (S.mapinguari) rate *= 0.33;     // na luta com o Mapinguari vêm menos monstros (a mata já é cheia)
     if (S.fase === 1 && S.t >= CFG.FLOOD_START && S.t < CFG.FLOOD_END) rate *= 0.8;
@@ -1563,7 +1572,7 @@
       if (e.tonto > 0) { e.tonto -= dt; continue; }  // tonto com o sopro do Curupira: fica parado
       let dx = p.x - e.x, dy = p.y - e.y;
       const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
-      let sp = d.speed * (e.slow > 0 ? 0.45 : 1) * (d.boss ? 1 : whistleMul * (1 + S.t / 1400)) * (e.elite ? 1.1 : 1);
+      let sp = d.speed * (e.slow > 0 ? 0.45 : 1) * (d.boss ? S.D.chefe : whistleMul * (1 + S.t / 1400)) * (e.elite ? 1.1 : 1);
       if (!d.flying && e.x < S.floodX) sp *= 0.55;
       if (d.wobble) { const w = Math.sin(S.t * 6 + e.phase) * 0.7; const nx = dx - dy * w, ny = dy + dx * w; const l = Math.hypot(nx, ny) || 1; dx = nx / l; dy = ny / l; }
 
@@ -1724,7 +1733,7 @@
       emit(S, 'mapinguari_prep', { atk: e.atk, x: e.x, y: e.y, ang: e.mira });
       return;
     }
-    const sp = ENEMIES.mapinguari.speed * (e.fase2 ? 1.35 : 1) * (e.slow > 0 ? 0.6 : 1);
+    const sp = ENEMIES.mapinguari.speed * S.D.chefe * (e.fase2 ? 1.35 : 1) * (e.slow > 0 ? 0.6 : 1);
     e.x += dx / len * sp * dt; e.y += dy / len * sp * dt;
     if (Math.abs(dx) > 8) e.face = dx > 0 ? 1 : -1;
     e.x = Math.max(S.minX + 30, Math.min(CFG.W - 30, e.x)); e.y = Math.max(30, Math.min(CFG.H - 30, e.y));
@@ -1805,7 +1814,7 @@
         }
       }
     }
-    const sp = ENEMIES.boitata.speed * (e.slow > 0 ? 0.6 : 1) * (e.fase2 ? 1.3 : 1);
+    const sp = ENEMIES.boitata.speed * S.D.chefe * (e.slow > 0 ? 0.6 : 1) * (e.fase2 ? 1.3 : 1);
     e.x += Math.cos(e.ang) * sp * dt; e.y += Math.sin(e.ang) * sp * dt;
     e.x = Math.max(S.minX + 20, Math.min(CFG.W - 20, e.x));
     e.y = Math.max(20, Math.min(CFG.H - 20, e.y));
@@ -2298,9 +2307,9 @@
     return S;
   }
 
-  function moedasDaPartida(S) { return Math.round(S.moedas * (1 + 0.2 * ((S.bonus && S.bonus.cofre) || 0))); }
+  function moedasDaPartida(S) { return Math.round(S.moedas * (1 + 0.2 * ((S.bonus && S.bonus.cofre) || 0)) * ((S.D && S.D.moedas) || 1)); }
 
-  const API = { VILA, FASES, HEROIS, EQUIPS, FEITICOS, usarFeitico, moedasDaPartida, CFG, ENEMIES, WEAPONS, PASSIVES, MAX_ARMAS, createGame, update, choose, floodXAt, neblinaAt, nomeArma };
+  const API = { VILA, DIFICULDADES, FASES, HEROIS, EQUIPS, FEITICOS, usarFeitico, moedasDaPartida, CFG, ENEMIES, WEAPONS, PASSIVES, MAX_ARMAS, createGame, update, choose, floodXAt, neblinaAt, nomeArma };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.LM = API;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -2326,6 +2335,18 @@
     return { moedas: 0, nivel: {} };
   }
   function salvarVila(v) { try { localStorage.setItem('lm_vila', JSON.stringify(v)); } catch (e) {} }
+  // código de progresso: LM1-<dados em base64>-<conferência>, para levar moedas e compras do app para o Claude e vice-versa
+  function somaCodigo(t) { let h = 7; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 1679616; return h.toString(36).toUpperCase().padStart(4, '0'); }
+  function gerarCodigo(v, e) {
+    const b = btoa(unescape(encodeURIComponent(JSON.stringify({ v, e }))));
+    return 'LM1-' + b + '-' + somaCodigo(b);
+  }
+  function lerCodigo(txt) {
+    const m = String(txt || '').replace(/\s+/g, '').match(/^LM1-([A-Za-z0-9+/=]+)-([0-9A-Z]{4})$/);
+    if (!m || somaCodigo(m[1]) !== m[2]) return null;
+    try { const d = JSON.parse(decodeURIComponent(escape(atob(m[1])))); return d && d.v && typeof d.v.moedas === 'number' ? d : null; } catch (x) { return null; }
+  }
+  window.LM_CODIGO = { gerarCodigo, lerCodigo };
   // a Fase 2 abre depois de vencer a Beira do Rio (quem já tinha bastante progresso antes dessa regra também entra)
   function fase2Liberada(v) {
     const niveis = Object.values(v.nivel || {}).reduce((a, b) => a + b, 0);
@@ -2335,7 +2356,7 @@
   function carregarEscolha() {
     let e = {};
     try { e = JSON.parse(localStorage.getItem('lm_escolha') || '{}') || {}; } catch (x) {}
-    return { fase: LM.FASES[e.fase] ? e.fase : 1, heroi: LM.HEROIS[e.heroi] ? e.heroi : 'pescadora' };
+    return { fase: LM.FASES[e.fase] ? e.fase : 1, heroi: LM.HEROIS[e.heroi] ? e.heroi : 'pescadora', dif: LM.DIFICULDADES[e.dif] ? e.dif : 'normal' };
   }
   function salvarEscolha(e) { try { localStorage.setItem('lm_escolha', JSON.stringify(e)); } catch (x) {} }
   const NOME_CHEFE = { matinta: 'Matinta Perera', boitata: 'Boitatá', mapinguari: 'Mapinguari' };
@@ -2995,7 +3016,7 @@
           g.lineStyle(Math.max(2, r * 0.16), 0x2a2a30, 1).strokeCircle(x, yy - r * 0.12, r * 0.3);
         } else U(this.add.text(x, yy, pa.fase ? String(pa.fase) : '?', TXT(Math.round(r * 1.05), aberta ? '#2a1206' : '#d0d0d0')).setOrigin(0.5).setStroke('#0b0814', aberta ? 0 : Math.max(3, r / 5)));   // número escuro sem contorno: o 2 não vira 8
         const venceu = pa.fase && this.vila.venceu && this.vila.venceu[pa.fase];
-        const lb = U(this.add.text(x, yy + r + 5, pa.nome + (venceu ? ' ★' : ''), TXT(15, aberta ? '#ffffff' : '#c0c0c0')).setOrigin(0.5, 0).setPadding(7, 3, 7, 4).setBackgroundColor('#140c08cc'));
+        const lb = U(this.add.text(x, yy + r + 5, pa.nome + (venceu ? ' ★' : '') + (pa.fase && this.vila.bravas && this.vila.bravas[pa.fase] ? '★' : ''), TXT(15, aberta ? '#ffffff' : '#c0c0c0')).setOrigin(0.5, 0).setPadding(7, 3, 7, 4).setBackgroundColor('#140c08cc'));
         if (pa.fase && !aberta) U(this.add.text(x, yy + r + 30, 'vença a Beira do Rio', TXT(11, '#f1b080')).setOrigin(0.5, 0).setPadding(5, 2, 5, 3).setBackgroundColor('#140c08cc'));
         const alvo = U(this.add.rectangle(x, yy + r * 0.6, Math.max(r * 2.6, lb.width + 10), r * 3.4, 0x000000, 0.001).setInteractive({ useHandCursor: true }));
         alvo.on('pointerdown', (p, lx, ly, ev) => {
@@ -3013,11 +3034,12 @@
     }
 
     // ---------- cartão da fase: paisagem, eventos da noite e a heroína ----------
-    abrirCartao(f) { this.mode = 'cartao'; this.cartaoFase = f; this.cartaoHeroi = this.escolha.heroi; this.clique(); this.painel = this.makeCartaoFase(); }
+    abrirCartao(f) { this.mode = 'cartao'; this.cartaoFase = f; this.cartaoHeroi = this.escolha.heroi; this.cartaoDif = this.escolha.dif || 'normal'; this.clique(); this.painel = this.makeCartaoFase(); }
     makeCartaoFase() {
       const f = this.cartaoFase, { objs, U } = this.tela(0.92), w = this.scale.width, h = this.scale.height;
       const P = { objs, rebuild: () => { this.painel = this.makeCartaoFase(); } };
-      const curto = h < 460, baixo = h < 600, cw = Math.min(520, w - 20), px = w / 2 - cw / 2, folga = curto ? 6 : 10;
+      const aperto = this.cartaoAperto === w + 'x' + h;      // já tentou e não coube: usa o tamanho menor
+      const curto = h < 460, baixo = h < 600 || aperto, cw = Math.min(520, w - 20), px = w / 2 - cw / 2, folga = curto ? 6 : 10;
       const tt = Math.min(curto ? 24 : 30, w / 13);
       const tit = U(this.add.text(w / 2, 0, 'Fase ' + f + ' · ' + LM.FASES[f].nome, TXT(tt, '#ffd84a')).setOrigin(0.5, 0));
       const topo = this.topoTela(tit.width), alto = h - topo > w * 1.3;
@@ -3026,7 +3048,7 @@
       tit.setY(y);
       y += tt + folga;
       // paisagem: o chão da fase, o rio na Beira do Rio e a sombra do chefe
-      const ph = curto ? 60 : baixo ? 84 : alto ? Phaser.Math.Clamp((h - topo) * 0.27, 120, 230) : Math.min(160, Math.max(100, h * 0.2));
+      const ph = curto ? 60 : baixo ? 84 : alto ? Phaser.Math.Clamp((h - topo) * 0.24, 110, 220) : Math.min(160, Math.max(100, h * 0.2));
       const kc = f === 2 && this.textures.exists('img_tex_mata') ? 'img_tex_mata' : 'img_tex_chao';
       if (this.textures.exists(kc)) U(this.add.tileSprite(px, y, cw, ph, kc).setOrigin(0).setTileScale(2).setTint(f === 2 ? 0x8798b4 : 0x93a8c2));
       else U(this.add.rectangle(px, y, cw, ph, 0x1a2a20).setOrigin(0));
@@ -3055,11 +3077,11 @@
       y += te.height + (curto ? 4 : 8);
       const aberta = faseLiberada(this.vila, f), linha = curto ? 18 : 22;
       if (!aberta) { U(this.add.text(w / 2, y, 'Para abrir: vença a Beira do Rio', TXT(14, '#f1b080')).setOrigin(0.5, 0)); y += linha; }
-      else if (this.vila.venceu && this.vila.venceu[f]) { U(this.add.text(w / 2, y, 'Você já venceu esta noite ★', TXT(14, '#9fe87a')).setOrigin(0.5, 0)); y += linha; }
+      else if (this.vila.venceu && this.vila.venceu[f]) { const br = this.vila.bravas && this.vila.bravas[f]; U(this.add.text(w / 2, y, br ? 'Você venceu esta noite até na Brava ★★' : 'Você já venceu esta noite ★', TXT(14, br ? '#ffb08a' : '#9fe87a')).setOrigin(0.5, 0)); y += linha; }
       U(this.add.text(w / 2, y, 'Escolha a heroína', TXT(curto ? 14 : 16, '#ffffff')).setOrigin(0.5, 0));
       y += curto ? 20 : 24;
       const ks = Object.keys(LM.HEROIS), hw = Math.min(180, (cw - 12) / ks.length - 6);
-      const hh = curto ? 92 : baixo ? 104 : alto ? Phaser.Math.Clamp((h - topo) * 0.25, 130, 200) : Math.min(160, Math.max(118, h * 0.19));
+      const hh = curto ? 84 : baixo ? 104 : alto ? Phaser.Math.Clamp((h - topo) * 0.21, 124, 190) : Math.min(160, Math.max(118, h * 0.19));
       ks.forEach((k, i) => {
         const x = w / 2 + (i - (ks.length - 1) / 2) * (hw + 12), lib = heroiLiberado(this.vila, k), sel = this.cartaoHeroi === k, H = LM.HEROIS[k];
         this.madeira(U, x, y + hh / 2, hw, hh, lib ? () => { this.cartaoHeroi = k; this.clique(); this.painel.rebuild(); } : null, sel ? 0xffd36a : lib ? null : 0x8a8a8a);
@@ -3074,10 +3096,23 @@
         U(this.add.text(x, y + hh - 14, lib ? (sel ? 'ESCOLHIDA' : 'toque para escolher') : H.preco + ' moedas na Vila', TXT(11, sel ? '#ffd84a' : lib ? '#c9d6ea' : '#f1b080')).setOrigin(0.5, 0));
       });
       y += hh + (curto ? 8 : 12);
+      // dificuldade da noite: três botões lado a lado
+      const DS = LM.DIFICULDADES, dks = Object.keys(DS), dh = curto ? 30 : 38, dw = Math.min(150, (Math.min(cw, 460) - 16) / 3);
+      dks.forEach((k, i) => {
+        const x = w / 2 + (i - 1) * (dw + 8), sel = this.cartaoDif === k;
+        this.madeira(U, x, y + dh / 2, dw, dh, () => { this.cartaoDif = k; this.clique(); this.painel.rebuild(); }, sel ? (k === 'brava' ? 0xff9a7a : 0xffd36a) : 0x9a9488);
+        U(this.add.text(x, y + dh / 2, DS[k].nome, TXT(curto ? 13 : 15, sel ? '#fff3d0' : '#c8c0b0')).setOrigin(0.5));
+      });
+      y += dh + 4;
+      const Dsel = DS[this.cartaoDif] || DS.normal;
+      if (!curto && !aperto) {
+      const td = U(this.add.text(w / 2, y, Dsel.texto + (Dsel.moedas !== 1 && this.cartaoDif !== 'brava' ? '. Paga ' + String(Dsel.moedas).replace('.', ',') + 'x moedas' : ''), TXT(11, this.cartaoDif === 'brava' ? '#ffb08a' : '#c9d6ea')).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(cw));
+      y += td.height + 10;
+      } else y += 4;
       const pode = aberta && heroiLiberado(this.vila, this.cartaoHeroi);
       const juntos = curto && w >= 560;                // tela deitada e baixa: os dois botões lado a lado
       const bw = juntos ? 200 : Math.min(260, w - 60), bh = juntos ? 44 : 50, jx = juntos ? w / 2 - 110 : w / 2;
-      this.madeira(U, jx, y + bh / 2, bw, bh, pode ? () => this.jogar(f, this.cartaoHeroi) : null, pode ? 0xffe2a0 : 0x7a7a7a);
+      this.madeira(U, jx, y + bh / 2, bw, bh, pode ? () => this.jogar(f, this.cartaoHeroi, this.cartaoDif) : null, pode ? 0xffe2a0 : 0x7a7a7a);
       const tj = U(this.add.text(jx, y + bh / 2, pode ? 'Jogar' : 'Bloqueado', TXT(juntos ? 21 : 23, pode ? '#fff3d0' : '#bdbdbd')).setOrigin(0.5));
       if (pode) this.tweens.add({ targets: tj, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       if (juntos) {
@@ -3091,13 +3126,19 @@
         U(this.add.text(w / 2, y + 20, 'Voltar ao mapa', TXT(16, '#fff3d0')).setOrigin(0.5));
         y += 40;
       }
+      if (!aperto && y > h - 6) {                     // passou da tela: refaz mais compacto
+        objs.forEach(o => { this.tweens.killTweensOf(o); o.destroy(); });
+        this.cartaoAperto = w + 'x' + h;
+        return this.makeCartaoFase();
+      }
       this.centrarTela(objs, y0, y);
       objs.forEach(o => o.setDepth(950));
       return P;
     }
-    jogar(f, heroi) {
-      const mesma = f === this.S.fase && heroi === this.S.heroi;
-      this.escolha = { fase: f, heroi }; salvarEscolha(this.escolha);
+    jogar(f, heroi, dif) {
+      dif = dif || this.escolha.dif || 'normal';
+      const mesma = f === this.S.fase && heroi === this.S.heroi && dif === this.S.dif;
+      this.escolha = { fase: f, heroi, dif }; salvarEscolha(this.escolha);
       if (mesma) { this.closePanel(); this.mode = 'start'; this.startPlay(); return; }
       window.__lmComecar = true;                  // o mapa da fase precisa ser refeito: reinicia e já começa
       this.scene.restart();
@@ -3135,11 +3176,65 @@
         this.barraca(U, k, L, cx, top, bw, bh);
       });
       const by = Math.min(h - 30, y + linhas * (bh + 34 + gap) + 22);
-      this.madeira(U, w / 2, by, Math.min(240, w - 60), 44, () => this.fecharVila());
-      U(this.add.text(w / 2, by, 'Voltar', TXT(19, '#fff3d0')).setOrigin(0.5));
+      const b2 = Math.min(220, (w - 36) / 2), bx1 = w / 2 - b2 / 2 - 6, bx2 = w / 2 + b2 / 2 + 6;
+      this.madeira(U, bx1, by, b2, 44, () => this.fecharVila());
+      U(this.add.text(bx1, by, 'Voltar', TXT(19, '#fff3d0')).setOrigin(0.5));
+      this.madeira(U, bx2, by, b2, 44, () => { this.clique(); this.abrirCodigo(); }, 0xc8e0ff);
+      U(this.add.text(bx2, by, 'Passar progresso', TXT(w < 420 ? 14 : 16, '#e8f4ff')).setOrigin(0.5));
       objs.forEach(o => o.setDepth(950));
       return P;
     }
+    // janela do código de progresso: copiar daqui, colar no outro lugar (app ou Claude)
+    abrirCodigo() {
+      if (document.getElementById('lm-codigo')) return;
+      const kb = this.input.keyboard;
+      if (kb) { kb.enabled = false; if (kb.disableGlobalCapture) kb.disableGlobalCapture(); }
+      const meu = gerarCodigo(this.vila, this.escolha);
+      const caixa = document.createElement('div');
+      caixa.id = 'lm-codigo';
+      caixa.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(5,4,12,.86);display:flex;align-items:center;justify-content:center;font-family:"Pixelify Sans",monospace;';
+      caixa.innerHTML = `<div style="width:min(440px,92vw);max-height:92vh;overflow:auto;background:#2a1a10;border:3px solid #c89a5a;border-radius:8px;padding:14px;color:#f1e3c2;box-sizing:border-box">
+        <div style="color:#ffd84a;font-size:20px;margin-bottom:6px">Passar progresso</div>
+        <div style="font-size:13px;line-height:1.35;margin-bottom:8px">Moedas, compras, heroínas e noites vencidas vão num código. Copie aqui e cole no outro lugar onde você joga (o app ou o link do Claude).</div>
+        <textarea id="lm-meu" readonly style="width:100%;height:64px;font-size:11px;box-sizing:border-box;background:#140c08;color:#ffe8a0;border:1px solid #6a4a2a;border-radius:4px">${meu}</textarea>
+        <button id="lm-copiar" style="margin:6px 0 12px;width:100%;padding:9px;font:inherit;font-size:16px;background:#5a3a1a;color:#fff3d0;border:2px solid #c89a5a;border-radius:6px">Copiar meu código</button>
+        <div style="font-size:13px;margin-bottom:4px">Colar código de outro lugar:</div>
+        <textarea id="lm-colar" placeholder="LM1-..." style="width:100%;height:64px;font-size:11px;box-sizing:border-box;background:#140c08;color:#c8e0ff;border:1px solid #6a4a2a;border-radius:4px"></textarea>
+        <div id="lm-aviso" style="font-size:13px;min-height:18px;margin:6px 0;color:#ffb08a"></div>
+        <button id="lm-usar" style="width:100%;padding:9px;font:inherit;font-size:16px;background:#2a4a6a;color:#e8f4ff;border:2px solid #7cb0e8;border-radius:6px">Usar o código colado</button>
+        <button id="lm-fechar" style="margin-top:8px;width:100%;padding:9px;font:inherit;font-size:16px;background:#3a3028;color:#f1e3c2;border:2px solid #8a7a68;border-radius:6px">Fechar</button>
+      </div>`;
+      document.body.appendChild(caixa);
+      ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'keydown', 'keyup'].forEach(ev => caixa.addEventListener(ev, e => e.stopPropagation()));
+      const $ = id => caixa.querySelector('#' + id), aviso = (t, c) => { $('lm-aviso').textContent = t; $('lm-aviso').style.color = c || '#ffb08a'; };
+      const fechar = () => {
+        caixa.remove();
+        if (kb) { kb.enabled = true; if (kb.enableGlobalCapture) kb.enableGlobalCapture(); }
+      };
+      $('lm-fechar').onclick = fechar;
+      $('lm-copiar').onclick = () => {
+        const t = $('lm-meu'); t.focus(); t.select();
+        const ok = () => aviso('Código copiado! Agora cole no outro lugar.', '#9fe87a');
+        const manual = () => aviso('Não deu para copiar sozinho: o código já está selecionado, copie com o dedo (ou Ctrl+C).');
+        try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(meu).then(ok, () => { try { document.execCommand('copy') ? ok() : manual(); } catch (x) { manual(); } }); else if (document.execCommand('copy')) ok(); else manual(); } catch (x) { manual(); }
+      };
+      let pendente = null;
+      $('lm-usar').onclick = () => {
+        if (pendente) {                                   // segundo toque: confirma
+          this.vila = Object.assign({ nivel: {} }, pendente.v); salvarVila(this.vila);
+          if (pendente.e) { this.escolha = Object.assign({}, this.escolha, pendente.e); salvarEscolha(this.escolha); }
+          fechar(); window.__lmComecar = false; this.scene.restart();
+          return;
+        }
+        const d = lerCodigo($('lm-colar').value);
+        if (!d) { aviso('Esse código não está certo. Confira se copiou ele inteiro, começando com LM1-.'); return; }
+        pendente = d;
+        aviso(`O código tem ${d.v.moedas} moedas. Isso troca o progresso daqui (${this.vila.moedas} moedas) pelo do código. Toque de novo para confirmar.`, '#ffe8a0');
+        $('lm-usar').textContent = 'Confirmar troca';
+      };
+      $('lm-colar').oninput = () => { pendente = null; $('lm-usar').textContent = 'Usar o código colado'; aviso(''); };
+    }
+
     // uma barraca: toldo listrado, morador atrás do balcão e o nome embaixo
     barraca(U, k, L, cx, top, bw, bh) {
       const teto = bh * 0.2, balcao = top + bh * 0.64, x0 = cx - bw / 2;
@@ -3288,7 +3383,7 @@
       const sw = Math.min(330, dois ? larg : w - 40), sh = 54;
       this.madeira(U, cxR, yb + sh / 2, sw, sh, () => this.abrirMapa(), 0xffe2a0);
       U(this.add.text(cxR, yb + sh / 2 - 9, 'Fase ' + E.fase + ' · ' + LM.FASES[E.fase].nome, TXT(17, '#fff3d0')).setOrigin(0.5));
-      U(this.add.text(cxR, yb + sh / 2 + 12, LM.HEROIS[E.heroi].nome + '   ·   trocar >', TXT(12, '#ffd84a')).setOrigin(0.5));
+      U(this.add.text(cxR, yb + sh / 2 + 12, LM.HEROIS[E.heroi].nome + '  ·  ' + LM.DIFICULDADES[E.dif || 'normal'].nome + '  ·  trocar >', TXT(12, '#ffd84a')).setOrigin(0.5));
       const brilhoChip = U(this.add.image(cxR, yb + sh / 2, 'brilho').setTint(0xffd84a).setBlendMode(Phaser.BlendModes.ADD).setScale(sw / 36, sh / 30).setAlpha(0.12));
       this.tweens.add({ targets: brilhoChip, alpha: 0.32, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       yb += sh + 10;
@@ -3386,10 +3481,11 @@
       if (!this.moedasGuardadas) {
         this.moedasGuardadas = true; this.vila.moedas += ganho;
         if (venceu) { this.vila.venceu = this.vila.venceu || {}; this.vila.venceu[S.fase] = true; }
+        if (venceu && S.dif === 'brava') { this.vila.bravas = Object.assign({}, this.vila.bravas, { [S.fase]: true }); }
         salvarVila(this.vila);
       }
       this.painel = this.makePanel(venceu ? 'Você sobreviveu à noite!' : 'A noite venceu...',
-        `Tempo: ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}   Nível: ${S.player.level}   Abates: ${S.kills}\nArmas: ${armas}\nMoedas: +${ganho}  (você tem ${this.vila.moedas})`,
+        `Tempo: ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}   Nível: ${S.player.level}   Abates: ${S.kills}\nArmas: ${armas}\nMoedas: +${ganho}${S.dif !== 'normal' ? ' (noite ' + LM.DIFICULDADES[S.dif].nome.toLowerCase() + ')' : ''}  (você tem ${this.vila.moedas})`,
         [{ title: 'Jogar de novo', text: '', cb: () => this.scene.restart() },
          { title: 'Ir para a Vila', text: '', cb: () => { window.__lmAbrirVila = true; this.scene.restart(); } }]);
     }

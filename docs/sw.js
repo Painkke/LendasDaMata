@@ -1,5 +1,5 @@
 // Lendas da Mata: guarda o jogo no aparelho para abrir sem internet e pega a versão nova quando tem internet
-const CACHE = 'lendas-202612060104';
+const CACHE = 'lendas-202612061346';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icone-192.png', './icone-512.png', './apple-touch-icon.png'];
 const FORA = ['https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js', 'https://cdn.jsdelivr.net/npm/@fontsource/pixelify-sans@5/index.css'];
 
