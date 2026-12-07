@@ -1290,12 +1290,12 @@
     jaci: {
       name: 'Luz de Jaci', max: 6,
       desc: 'Raios de luar caem do céu sobre os monstros.',
-      up: { 2: '+1 raio', 3: 'Área maior', 4: '+12 de dano', 5: '+1 raio e mais rápido', 6: '+2 raios' },
-      evo: { passive: 'cuia', name: 'Lua Cheia', text: '+3 raios maiores, com +20 de dano' },
-      cd: l => (l >= 5 ? 2.2 : 2.8),
-      dmg: l => 28 + (l >= 4 ? 12 : 0) + (l >= 7 ? 20 : 0),
-      r: l => 42 + (l >= 3 ? 14 : 0) + (l >= 7 ? 20 : 0),
-      count: l => 2 + (l >= 2 ? 1 : 0) + (l >= 5 ? 1 : 0) + (l >= 6 ? 2 : 0) + (l >= 7 ? 3 : 0),
+      up: { 2: '+1 raio', 3: 'Área maior', 4: '+9 de dano', 5: '+1 raio e mais rápido', 6: '+1 raio' },
+      evo: { passive: 'cuia', name: 'Lua Cheia', text: '+3 raios maiores, com +18 de dano' },
+      cd: l => (l >= 5 ? 2.9 : 3.6),                              // mais lenta (antes 2.8 e 2.2)
+      dmg: l => 20 + (l >= 4 ? 9 : 0) + (l >= 7 ? 18 : 0),        // menos dano (antes 28, +12, +20)
+      r: l => 35 + (l >= 3 ? 11 : 0) + (l >= 7 ? 18 : 0),        // área menor (antes 42, +14, +20)
+      count: l => 2 + (l >= 2 ? 1 : 0) + (l >= 5 ? 1 : 0) + (l >= 6 ? 1 : 0) + (l >= 7 ? 3 : 0),   // nível 6: +1 raio (antes +2)
     },
     curupira: {
       name: 'Sopro do Curupira', max: 6,
@@ -1958,8 +1958,8 @@
         }
         emit(S, 'shoot', { kind: 'poraque' });
       } else if (key === 'jaci') {
-        // escolhe monstros perto da Pescadora (vale a tela toda) e cai um raio de luar em cada
-        const perto = S.enemies.filter(e => !e.dead && e.kind !== 'seg' && dist2(e.x, e.y, p.x, p.y) < 430 * 430);
+        // escolhe monstros perto da heroína e cai um raio de luar em cada
+        const perto = S.enemies.filter(e => !e.dead && e.kind !== 'seg' && dist2(e.x, e.y, p.x, p.y) < 320 * 320);   // só monstros perto (antes valia a tela toda)
         if (!perto.length) { w.cd = 0.2; continue; }
         recarga();
         const n = W.count(l) + X, r = W.r(l) * A;
