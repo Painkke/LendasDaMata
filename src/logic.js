@@ -265,7 +265,8 @@
         mDano: 1, mCd: 1, mArea: 1, extra: 0, mDefesa: 1,
         inWater: false, moving: false,
       },
-      fase, heroi, dif, D, minX, neblina: 0, ondas: [], mapinguari: null,
+      fase, heroi, dif, D, minX, neblina: 0, semFim: null, proxSemFim: 0,
+      stats: { matintaRapida: false, feiticos: 0, abaixoMetade: false }, ondas: [], mapinguari: null,
       weapons: { [H.arma]: { lvl: 1, cd: 0.5 } },
       passives: {},
       enemies: [], projs: [], eprojs: [], effects: [], gems: [], orbs: [], pocas: [], chuvas: [],
@@ -296,7 +297,7 @@
   function usarFeitico(S) {
     const f = S.feitico, p = S.player;
     if (!f || f.cd > 0 || S.state !== 'play') return false;
-    f.cd = f.max;
+    f.cd = f.max; S.stats.feiticos++;
     if (f.key === 'banho') p.curaT = 5;                      // cura 9 por segundo durante 5 s
     else if (f.key === 'reza') { p.inv = Math.max(p.inv, 3); p.reza = 3; }
     else if (f.key === 'defumacao') {
@@ -349,7 +350,7 @@
     const hp = kind === 'boitata' ? Math.max(d.hp, CFG.BOITATA_VIDA * L * L) * hpChefe : kind === 'mapinguari' ? Math.max(d.hp, CFG.MAPINGUARI_VIDA * L * L) * hpChefe
       : kind === 'matinta' ? Math.max(d.hp, 200 + CFG.MATINTA_VIDA * L * L) * hpChefe : d.hp * hpMul;
     const e = {
-      id: S.nextId++, kind, x, y, hp, maxHp: hp, r: d.r * (elite ? 1.4 : 1), elite: !!elite,
+      id: S.nextId++, nasceu: S.t, kind, x, y, hp, maxHp: hp, r: d.r * (elite ? 1.4 : 1), elite: !!elite,
       flash: 0, slow: 0, dead: false, face: 1, phase: S.rng() * TAU,
       chargeCd: 1 + S.rng() * 2, chargeT: 0, prep: 0, cvx: 0, cvy: 0, whistleCd: 4,
       spitCd: kind === 'cobra' ? 2 + S.rng() * 3 : kind === 'macaco' ? 1.5 + S.rng() * 2 : 3, lado: S.rng() < 0.5 ? -1 : 1,
@@ -450,6 +451,7 @@
       for (const o of S.enemies) if (!o.dead && o !== e && dist2(o.x, o.y, e.x, e.y) < 80 * 80) { o.poison = Math.max(o.poison || 0, e.poison); o.poisonDps = e.poisonDps; }
     }
     if (e.kind === 'matinta') {
+      if (S.t - e.nasceu <= 30) S.stats.matintaRapida = true;   // conquista: Matinta em até 30 s
       if (S.boss === e) S.boss = null;
       S.whistle = 0;
       S.gems.push({ id: S.nextId++, x: e.x, y: e.y, v: 0, special: 'bau', pull: false });
@@ -1037,6 +1039,7 @@
     dmg = Math.max(1, Math.round(dmg * p.mDefesa));           // Escama de pirarucu
     p.hp -= dmg; p.inv = 0.5;
     emit(S, 'hurt', { dmg });
+    if (p.hp < p.maxHp / 2 && S.t < 180) S.stats.abaixoMetade = true;
     if (p.hp <= 0 && p.reviver > 0) {                // Bênção da avó: levanta uma vez e afasta os monstros
       p.reviver--; p.hp = Math.round(p.maxHp / 2); p.inv = 2.5;
       for (const e of S.enemies) {
@@ -1212,6 +1215,14 @@
       S.neblina = nb;
       if (!S.flags.mapinguari && S.t >= CFG.MAPINGUARI_T) { S.flags.mapinguari = true; spawnMapinguari(S); }
     }
+    if (S.semFim != null && S.t >= S.proxSemFim) {   // modo sem fim: a cada 75 s a Matinta volta, mais forte
+      S.proxSemFim = S.t + 75;
+      if (!S.boss) {
+        const c = spawnPos(S, 420, 480);
+        S.boss = spawnEnemy(S, 'matinta', c.x, c.y);
+        emit(S, 'banner', { text: 'A Matinta voltou, mais brava!', big: true }); emit(S, 'boss', { kind: 'matinta' });
+      }
+    }
     S.itemCd -= dt;
     if (S.itemCd <= 0) {           // a mata deixa um presente de tempos em tempos
       S.itemCd = 75;
@@ -1237,9 +1248,16 @@
     return S;
   }
 
+  // depois de vencer: a noite continua, cada vez mais pesada, até a heroína cair
+  function continuarSemFim(S) {
+    if (S.state !== 'win') return false;
+    S.state = 'play'; S.winTimer = -1; S.semFim = S.t; S.proxSemFim = S.t + 45;
+    emit(S, 'banner', { text: 'A mata não dorme... aguente o quanto puder!', big: true });
+    return true;
+  }
   function moedasDaPartida(S) { return Math.round(S.moedas * (1 + 0.2 * ((S.bonus && S.bonus.cofre) || 0)) * ((S.D && S.D.moedas) || 1)); }
 
-  const API = { VILA, DIFICULDADES, FASES, HEROIS, EQUIPS, FEITICOS, usarFeitico, moedasDaPartida, CFG, ENEMIES, WEAPONS, PASSIVES, MAX_ARMAS, createGame, update, choose, floodXAt, neblinaAt, nomeArma };
+  const API = { continuarSemFim, VILA, DIFICULDADES, FASES, HEROIS, EQUIPS, FEITICOS, usarFeitico, moedasDaPartida, CFG, ENEMIES, WEAPONS, PASSIVES, MAX_ARMAS, createGame, update, choose, floodXAt, neblinaAt, nomeArma };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.LM = API;
 })(typeof window !== 'undefined' ? window : globalThis);

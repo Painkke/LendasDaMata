@@ -33,6 +33,13 @@ Survivors-like de folclore amazônico, feito em Phaser 3. Tem duas fases (**Beir
 - **Dificuldade da noite**, escolhida no cartão: *Tranquila* (monstros com 25% menos vida, 15% menos monstros, paga 0,75x moedas), *Normal* e *Brava* (35% mais vida, 25% mais monstros, chefes 12% mais rápidos, paga 1,5x moedas). Vencer na Brava ganha uma segunda estrela no mapa. Os números ficam em `DIFICULDADES`, no `src/logic.js`.
 - As telas se ajeitam sozinhas ao celular em pé, ao celular deitado e ao PC. O mapa é a arte `assets/mapa.png` (do SpriteCook); a posição de cada parada fica em `paradas`, dentro de `makeMapa()` no `src/game.js`.
 
+## Conquistas, modo sem fim e primeira noite
+
+- **Conquistas** (botão no título): 14 metas, como vencer na Brava, derrotar a Matinta em até 30 s ou ter duas armas lendárias. Cada uma paga moedas uma vez só e aparece um aviso na hora. A lista fica em `CONQUISTAS`, no `src/game.js`.
+- **Modo sem fim**: depois de vencer, o botão "Continuar na mata" segue a noite, cada vez mais pesada, e a Matinta volta a cada 75 s. O jogo guarda o recorde de cada fase.
+- **Primeira noite guiada**: quem nunca jogou vê dicas curtas na hora certa (andar, almas, feitiço, armas lendárias, avisos).
+- **Música**: a Beira do Rio toca carimbó; a Mata Fechada tem música própria, mais lenta e misteriosa; nas lutas de chefe o baixo acelera.
+
 ## Heroínas
 
 - **Pescadora:** 100 de vida, começa com o arpão.

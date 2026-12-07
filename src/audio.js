@@ -12,6 +12,12 @@
   const TAPA =    [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]; // tapa no couro
   const BAIXO =   [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0];
   const RAIZES = [0, -2, -4, -5];                           // lá, sol, fá, mi (um por compasso)
+  // cada fase tem sua música: a Beira do Rio é carimbó; a Mata Fechada é mais lenta, grave e misteriosa
+  const ESTILOS = {
+    1: { bpm: 100, raizes: RAIZES, escala: PENTA, curimbo: CURIMBO, tapa: TAPA, baixo: BAIXO, mel: 'triangle', dens: 0.32, zumbido: false },
+    2: { bpm: 86, raizes: [-5, -5, -8, -7], escala: [0, 1, 5, 7, 8], curimbo: [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0],
+         tapa: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1], baixo: [1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0], mel: 'sine', dens: 0.2, zumbido: true },
+  };
 
   class Som {
     constructor() {
@@ -23,8 +29,10 @@
       this.intensidade = 0;
       this.passo = 0; this.proxPasso = 0;
       this.musicaOn = false; this.timer = null;
-      this.rnd = 7;
+      this.rnd = 7; this.estilo = 1;
     }
+
+    estiloMusica(fase) { this.estilo = ESTILOS[fase] ? fase : 1; }
 
     // número pseudoaleatório previsível (a música soa igual a cada partida)
     acaso() { this.rnd = (this.rnd * 1103515245 + 12345) & 0x7fffffff; return this.rnd / 0x7fffffff; }
@@ -353,35 +361,42 @@
     agendar(ate) {
       while (this.proxPasso < ate) {
         this.tocarPasso(this.passo, this.proxPasso);
-        this.proxPasso += DEZESSEIS;
+        this.proxPasso += 60 / ESTILOS[this.estilo].bpm / 4;
         this.passo = (this.passo + 1) % 64;
       }
     }
 
     tocarPasso(p, t) {
-      const s = p % 16, raiz = RAIZES[Math.floor(p / 16) % 4], forte = this.intensidade > 0.5;
+      const E = ESTILOS[this.estilo] || ESTILOS[1];
+      const s = p % 16, raiz = E.raizes[Math.floor(p / 16) % 4], forte = this.intensidade > 0.5;
       const M = { dest: this.mus, t };
       // curimbó (tambor grave)
-      if (CURIMBO[s] || (forte && (s === 8 || s === 14))) {
+      if (E.curimbo[s] || (forte && (s === 8 || s === 14))) {
         this.tom(s === 0 ? 100 : 88, 0.28, Object.assign({}, M, { ate: 52, vol: s === 0 ? 0.42 : 0.3 }));
       }
       // tapa no couro
-      if (TAPA[s]) this.chiado(0.06, Object.assign({}, M, { ff: 1700, q: 2.2, vol: 0.14 }));
+      if (E.tapa[s]) this.chiado(0.06, Object.assign({}, M, { ff: 1700, q: 2.2, vol: 0.14 }));
       // ganzá (chocalho) macio: um "chh" no contratempo, levemente à direita; nas lutas de chefe ganha mais batidas
       if (s % 4 === 2 || (forte && s % 4 === 0)) {
-        const v = (s % 4 === 2 ? 0.026 : 0.012) * (0.75 + this.acaso() * 0.5);
+        const v = (s % 4 === 2 ? 0.026 : 0.012) * (0.75 + this.acaso() * 0.5) * (E.zumbido ? 0.6 : 1);
         this.chiado(0.1, Object.assign({}, M, { t: t + this.acaso() * 0.008, ff: 3000 + this.acaso() * 600, q: 0.8, vol: v, ataque: 0.025, pan: 0.3 }));
       }
       // baixo
-      if (BAIXO[s]) this.tom(nota(raiz - 12), 0.32, Object.assign({}, M, { tipo: 'triangle', vol: 0.2, filtro: 'lowpass', ff: 520 }));
-      // melodia dedilhada, com eco
-      if (s % 2 === 0 && this.acaso() < (forte ? 0.5 : 0.32)) {
-        const grau = PENTA[Math.floor(this.acaso() * 5)] + (this.acaso() < 0.3 ? 12 : 0);
-        this.tom(nota(raiz + 12 + grau), 0.26, Object.assign({}, M, { tipo: 'triangle', vol: 0.07, filtro: 'lowpass', ff: 2600, eco: true }));
+      if (E.baixo[s]) this.tom(nota(raiz - 12), E.zumbido ? 0.9 : 0.32, Object.assign({}, M, { tipo: 'triangle', vol: 0.2, filtro: 'lowpass', ff: 520 }));
+      // luta de chefe: baixo pulsando em colcheias, que dá urgência
+      if (forte && s % 2 === 0) this.tom(nota(raiz - 24), 0.14, Object.assign({}, M, { tipo: 'sawtooth', vol: 0.06, filtro: 'lowpass', ff: 300 }));
+      // Mata Fechada: um zumbido grave e longo no começo de cada compasso
+      if (E.zumbido && s === 0) this.tom(nota(raiz - 24), 2.6, Object.assign({}, M, { tipo: 'sawtooth', vol: 0.035, filtro: 'lowpass', ff: 220, ataque: 0.8 }));
+      // melodia dedilhada (na mata, uma flauta), com eco
+      if (s % 2 === 0 && this.acaso() < (forte ? E.dens + 0.18 : E.dens)) {
+        const grau = E.escala[Math.floor(this.acaso() * 5)] + (this.acaso() < 0.3 ? 12 : 0);
+        this.tom(nota(raiz + 12 + grau), E.zumbido ? 0.5 : 0.26, Object.assign({}, M, { tipo: E.mel, vol: E.zumbido ? 0.06 : 0.07, filtro: 'lowpass', ff: 2600, eco: true, ataque: E.zumbido ? 0.06 : undefined }));
       }
       // grilos e sapos
       if (this.acaso() < 0.07) { const lado = (this.acaso() - 0.5) * 1.4; for (let k = 0; k < 3; k++) this.tom(3900 + this.acaso() * 250, 0.03, Object.assign({}, M, { t: t + k * 0.05, vol: 0.007, pan: lado })); }
       if (s === 9 && this.acaso() < 0.2) this.tom(185, 0.2, Object.assign({}, M, { tipo: 'square', ate: 140, vol: 0.022, filtro: 'lowpass', ff: 520 }));
+      // Mata Fechada: de vez em quando um pio de coruja ao longe
+      if (E.zumbido && s === 4 && this.acaso() < 0.08) { this.tom(520, 0.35, Object.assign({}, M, { tipo: 'sine', ate: 470, vol: 0.03, eco: true })); this.tom(500, 0.5, Object.assign({}, M, { t: t + 0.45, tipo: 'sine', ate: 430, vol: 0.03, eco: true })); }
     }
   }
 

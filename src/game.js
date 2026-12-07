@@ -40,6 +40,46 @@
     return { fase: LM.FASES[e.fase] ? e.fase : 1, heroi: LM.HEROIS[e.heroi] ? e.heroi : 'pescadora', dif: LM.DIFICULDADES[e.dif] ? e.dif : 'normal' };
   }
   function salvarEscolha(e) { try { localStorage.setItem('lm_escolha', JSON.stringify(e)); } catch (x) {} }
+  // conquistas: cada uma paga moedas uma vez só (guardadas em lm_vila.conq)
+  const CONQUISTAS = [
+    { k: 'rio', nome: 'Primeira noite', texto: 'Vença a Beira do Rio', moedas: 50 },
+    { k: 'mata', nome: 'Coração da mata', texto: 'Vença a Mata Fechada', moedas: 80 },
+    { k: 'raiz', nome: 'Pescadora raiz', texto: 'Vença a Beira do Rio com a Pescadora sem usar feitiço', moedas: 80 },
+    { k: 'danca', nome: 'Dança na mata', texto: 'Vença a Mata Fechada com a Dançarina', moedas: 120 },
+    { k: 'brava', nome: 'Noite Brava', texto: 'Vença qualquer fase na dificuldade Brava', moedas: 150 },
+    { k: 'bravas2', nome: 'Lenda da região', texto: 'Vença as duas fases na Brava', moedas: 300 },
+    { k: 'matinta', nome: 'Bruxa ligeira', texto: 'Derrote a Matinta em até 30 s depois que ela aparece', moedas: 80 },
+    { k: 'intocavel', nome: 'Couro grosso', texto: 'Chegue a 3:00 sem ficar com menos da metade da vida', moedas: 100 },
+    { k: 'abates', nome: 'Mil na conta', texto: 'Derrote 1000 monstros numa noite', moedas: 60 },
+    { k: 'nivel', nome: 'Bênção cheia', texto: 'Chegue ao nível 30 numa noite', moedas: 60 },
+    { k: 'lendaria', nome: 'Arma lendária', texto: 'Faça uma arma virar lendária', moedas: 50 },
+    { k: 'lendarias2', nome: 'Arsenal da mata', texto: 'Tenha duas armas lendárias na mesma noite', moedas: 120 },
+    { k: 'semfim', nome: 'A mata não dorme', texto: 'Aguente 3 minutos no modo sem fim', moedas: 150 },
+    { k: 'fregues', nome: 'Freguês da vila', texto: 'Compre 10 coisas na Vila', moedas: 50 },
+  ];
+  // o que já está cumprido (S = partida atual, ou null fora dela)
+  function conquistasFeitas(v, S) {
+    const ok = {};
+    const compras = Object.values(v.nivel || {}).reduce((a, b) => a + b, 0) + Object.keys(v.itens || {}).length + Object.keys(v.herois || {}).length;
+    if (compras >= 10) ok.fregues = true;
+    if (v.bravas && v.bravas[1] && v.bravas[2]) ok.bravas2 = true;
+    if (!S) return ok;
+    const venceu = S.state === 'win' || S.semFim != null;
+    if (venceu && S.fase === 1) ok.rio = true;
+    if (venceu && S.fase === 2) ok.mata = true;
+    if (venceu && S.fase === 1 && S.heroi === 'pescadora' && S.stats.feiticos === 0) ok.raiz = true;
+    if (venceu && S.fase === 2 && S.heroi === 'dancarina') ok.danca = true;
+    if (venceu && S.dif === 'brava') ok.brava = true;
+    if (S.stats.matintaRapida) ok.matinta = true;
+    if (S.t >= 180 && !S.stats.abaixoMetade) ok.intocavel = true;
+    if (S.kills >= 1000) ok.abates = true;
+    if (S.player.level >= 30) ok.nivel = true;
+    const lend = Object.entries(S.weapons).filter(([k, w]) => w.lvl > LM.WEAPONS[k].max).length;
+    if (lend >= 1) ok.lendaria = true;
+    if (lend >= 2) ok.lendarias2 = true;
+    if (S.semFim != null && S.t - S.semFim >= 180) ok.semfim = true;
+    return ok;
+  }
   const NOME_CHEFE = { matinta: 'Matinta Perera', boitata: 'Boitatá', mapinguari: 'Mapinguari' };
   function faseLiberada(v, f) { return f === 1 || (f === 2 && fase2Liberada(v)); }
   // moradores da Vila desenhados em pixel (a Benzedeira vem do SpriteCook)
@@ -77,7 +117,7 @@
       this.escolha = carregarEscolha();
       this.S = LM.createGame(undefined, this.vila.nivel, this.opcoesPartida());
       this.hk = this.sheets[this.S.heroi + '_parada'] ? this.S.heroi : 'pescadora';   // de quem são as animações
-      this.moedasGuardadas = false;
+      this.moedasDadas = 0; this.dicasVistas = {}; this.dicaObjs = null; this.proxConq = 0;
       this.plLock = null; this.endAt = 0;
       this.mode = 'start';
       this.paused = false;
@@ -582,7 +622,109 @@
 
     // ---------- Vila: gasta moedas em melhorias que ficam ----------
     abrirVila() { this.mode = 'vila'; this.painel = this.makeVila(); }
-    fecharVila() { this.closePanel(); this.mode = 'start'; this.voltouEm = this.time.now; this.showStart(); }
+    // confere conquistas novas, paga as moedas e avisa
+    conferirConquistas(S) {
+      const v = this.vila, ok = conquistasFeitas(v, S || null);
+      v.conq = v.conq || {};
+      const novas = CONQUISTAS.filter(c => ok[c.k] && !v.conq[c.k]);
+      if (!novas.length) return;
+      novas.forEach(c => { v.conq[c.k] = true; v.moedas += c.moedas; });
+      salvarVila(v);
+      novas.forEach((c, i) => this.time.delayedCall(i * 2600, () => this.avisoConquista(c)));
+    }
+    avisoConquista(c) {
+      const w = this.scale.width, U = o => this.addU(o).setDepth(990);
+      const cw = Math.min(340, w - 24), x = w / 2, y = 92;
+      const fundo = U(this.add.rectangle(x, y, cw, 54, 0x2a1a10, 0.95).setStrokeStyle(2, 0xffd84a, 1));
+      const t1 = U(this.add.text(x, y - 12, '★ Conquista: ' + c.nome, TXT(16, '#ffd84a')).setOrigin(0.5));
+      const t2 = U(this.add.text(x, y + 12, '+' + c.moedas + ' moedas', TXT(13, '#fff3d0')).setOrigin(0.5));
+      const tudo = [fundo, t1, t2];
+      tudo.forEach(o => { o.setAlpha(0); o.y -= 20; });
+      this.tweens.add({ targets: tudo, alpha: 1, y: '+=20', duration: 300, ease: 'Back.Out' });
+      this.tweens.add({ targets: tudo, alpha: 0, delay: 2300, duration: 300, onComplete: () => tudo.forEach(o => o.destroy()) });
+      const s = SOM(); if (s) { s.init(); s.tocar('bau'); }
+    }
+    abrirConquistas(pagina) { this.mode = 'conquistas'; this.paginaConq = pagina || 0; this.clique(); this.painel = this.makeConquistas(); }
+    makeConquistas() {
+      const { objs, U } = this.tela(0.92), w = this.scale.width, h = this.scale.height;
+      const P = { objs, rebuild: () => { this.painel = this.makeConquistas(); } };
+      const v = this.vila, feitas = CONQUISTAS.filter(c => v.conq && v.conq[c.k]).length;
+      const tt = Math.min(32, w / 12);
+      const tit = U(this.add.text(w / 2, 0, 'Conquistas', TXT(tt, '#ffd84a')).setOrigin(0.5, 0));
+      let y = this.topoTela(tit.width); tit.setY(y); y += tt + 6;
+      U(this.add.text(w / 2, y, feitas + ' de ' + CONQUISTAS.length + ' feitas', TXT(14, '#ffe8a0')).setOrigin(0.5, 0));
+      y += 24;
+      const duas = w >= 700, cols = duas ? 2 : 1, cw = duas ? Math.min(360, (w - 34) / 2) : Math.min(480, w - 20);
+      const ch = 50, linhasCabem = Math.max(2, Math.floor((h - y - 70) / (ch + 6))), porPag = linhasCabem * cols;
+      const pags = Math.ceil(CONQUISTAS.length / porPag), pag = Math.min(this.paginaConq || 0, pags - 1);
+      CONQUISTAS.slice(pag * porPag, (pag + 1) * porPag).forEach((c, i) => {
+        const col = i % cols, iy = y + Math.floor(i / cols) * (ch + 6), cx = w / 2 + (duas ? (col ? 1 : -1) * (cw / 2 + 7) : 0), x0 = cx - cw / 2;
+        const ok = v.conq && v.conq[c.k];
+        this.madeira(U, cx, iy + ch / 2, cw, ch, null, ok ? 0xffe2a0 : 0x8a8478);
+        const g = U(this.add.graphics());
+        g.fillStyle(ok ? 0xffd84a : 0x4a4440, 1).fillCircle(x0 + 24, iy + ch / 2, 13);
+        U(this.add.text(x0 + 24, iy + ch / 2, ok ? '★' : '?', TXT(15, ok ? '#2a1206' : '#a09890')).setOrigin(0.5).setStroke('#000', 0));
+        U(this.add.text(x0 + 46, iy + 6, c.nome, TXT(14, ok ? '#ffffff' : '#d8d0c0')));
+        U(this.add.text(x0 + 46, iy + 24, c.texto, TXT(11, '#f1e3c2')).setWordWrapWidth(cw - 46 - 62).setLineSpacing(-3));
+        U(this.add.text(x0 + cw - 10, iy + ch / 2, ok ? 'feita' : '+' + c.moedas, TXT(13, ok ? '#9fe87a' : '#ffd84a')).setOrigin(1, 0.5));
+      });
+      y += Math.ceil(Math.min(porPag, CONQUISTAS.length - pag * porPag) / cols) * (ch + 6) + 10;
+      const by = Math.min(h - 26, y + 22), bw = Math.min(150, (w - 40) / 3);
+      if (pags > 1) {
+        U(this.add.text(w / 2, by - 34, 'página ' + (pag + 1) + ' de ' + pags, TXT(12, '#c9d6ea')).setOrigin(0.5));
+        this.madeira(U, w / 2 - bw - 8, by, bw, 40, pag > 0 ? () => this.abrirConquistas(pag - 1) : null, pag > 0 ? 0xd8c8a8 : 0x6a6a6a);
+        U(this.add.text(w / 2 - bw - 8, by, '<', TXT(20, '#fff3d0')).setOrigin(0.5));
+        this.madeira(U, w / 2 + bw + 8, by, bw, 40, pag < pags - 1 ? () => this.abrirConquistas(pag + 1) : null, pag < pags - 1 ? 0xd8c8a8 : 0x6a6a6a);
+        U(this.add.text(w / 2 + bw + 8, by, '>', TXT(20, '#fff3d0')).setOrigin(0.5));
+      }
+      this.madeira(U, w / 2, by, bw, 40, () => this.fecharTelas());
+      U(this.add.text(w / 2, by, 'Voltar', TXT(17, '#fff3d0')).setOrigin(0.5));
+      objs.forEach(o => o.setDepth(950));
+      return P;
+    }
+    // guarda moedas, vitórias e recordes (pode ser chamado na vitória e de novo no fim do modo sem fim)
+    guardarResultado() {
+      const S = this.S, v = this.vila, total = LM.moedasDaPartida(S), ganho = total - (this.moedasDadas || 0);
+      this.moedasDadas = total; v.moedas += ganho;
+      const venceu = S.state === 'win' || S.semFim != null;
+      if (venceu) { v.venceu = v.venceu || {}; v.venceu[S.fase] = true; }
+      if (venceu && S.dif === 'brava') v.bravas = Object.assign({}, v.bravas, { [S.fase]: true });
+      this.novoRecorde = false;
+      if (S.semFim != null) {
+        const d = Math.floor(S.t - S.semFim);
+        v.recordes = v.recordes || {};
+        if (d > (v.recordes[S.fase] || 0)) { v.recordes[S.fase] = d; this.novoRecorde = true; }
+      }
+      v.tutorial = true;
+      salvarVila(v);
+      this.conferirConquistas(S);
+      return ganho;
+    }
+    // primeira noite: dicas curtas na hora certa
+    dicasDaPrimeiraNoite() {
+      const S = this.S, v = this.vila;
+      if (v.tutorial || (v.venceu && Object.keys(v.venceu).length) || this.mode !== 'play') return;
+      this.dicasVistas = this.dicasVistas || {};
+      const lista = [
+        [1, 'andar', 'Arraste o dedo na tela para andar (no PC: WASD ou setas)'],
+        [7, 'almas', 'Suas armas atacam sozinhas. Pegue as almas azuis para subir de nível'],
+        [16, 'feitico', S.feitico ? 'Toque no botão redondo (ou E) para usar seu feitiço' : null],
+        [28, 'lenda', 'Arma no nível máximo + a bênção certa = arma LENDÁRIA'],
+        [S.fase === 1 ? 108 : 104, 'aviso', 'Fique de olho nos avisos: os perigos da noite chegam com hora marcada'],
+      ];
+      for (const [t, k, txt] of lista) {
+        if (txt && !this.dicasVistas[k] && S.t >= t) { this.dicasVistas[k] = true; this.mostrarDica(txt); break; }
+      }
+    }
+    mostrarDica(txt) {
+      const w = this.scale.width, h = this.scale.height;
+      if (this.dicaObjs) this.dicaObjs.forEach(o => o.destroy());
+      const t = this.addU(this.add.text(w / 2, h - 118, txt, TXT(15, '#fff3d0')).setOrigin(0.5).setAlign('center').setWordWrapWidth(Math.min(420, w - 40)).setPadding(12, 8, 12, 9).setBackgroundColor('#2a1a10e6').setDepth(940));
+      this.dicaObjs = [t];
+      t.setAlpha(0); this.tweens.add({ targets: t, alpha: 1, duration: 300 });
+      this.tweens.add({ targets: t, alpha: 0, delay: 5200, duration: 500, onComplete: () => { t.destroy(); this.dicaObjs = null; } });
+    }
+    fecharVila() { this.conferirConquistas(null); this.closePanel(); this.mode = 'start'; this.voltouEm = this.time.now; this.showStart(); }
     comprar(k) {
       const V = LM.VILA[k], n = this.vila.nivel[k] || 0, preco = V.preco[n];
       if (preco === undefined || this.vila.moedas < preco) return;
@@ -1106,15 +1248,14 @@
       if (pode) this.tweens.add({ targets: bt, scale: 1.08, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       yb += ch + 10;
       // botão da Vila (melhorias permanentes)
-      const vh = 42;
-      let vb;
-      if (this.textures.exists('img_ui_painel')) {
-        const M = window.LM_UI_PAINEL || { esq: 30, dir: 30, cima: 30, baixo: 30, escala: 1 }, s = M.escala;
-        vb = U(this.add.nineslice(cxR, yb + vh / 2, 'img_ui_painel', undefined, cw / s, vh / s, M.esq, M.dir, M.cima, M.baixo).setScale(s));
-      } else vb = U(this.add.rectangle(cxR, yb + vh / 2, cw, vh, 0x1d2a3f, 0.95));
-      vb.setInteractive({ useHandCursor: true }).setTint && vb.setTint(0xd8c8a8);
-      vb.on('pointerdown', (p, lx, ly, ev) => { ev && ev.stopPropagation(); this.abrirVila(); });
-      U(this.add.text(cxR, yb + vh / 2, 'Vila  ·  ' + this.vila.moedas + ' moedas', TXT(17, '#ffd84a')).setOrigin(0.5));
+      const vh = 42, mw2 = (cw - 8) / 2, xv = cxR - mw2 / 2 - 4, xc = cxR + mw2 / 2 + 4;
+      this.madeira(U, xv, yb + vh / 2, mw2, vh, () => this.abrirVila(), 0xd8c8a8);
+      U(this.add.text(xv, yb + vh / 2 - 8, 'Vila', TXT(16, '#ffd84a')).setOrigin(0.5));
+      U(this.add.text(xv, yb + vh / 2 + 10, this.vila.moedas + ' moedas', TXT(12, '#fff3d0')).setOrigin(0.5));
+      const nConq = CONQUISTAS.filter(c => this.vila.conq && this.vila.conq[c.k]).length;
+      this.madeira(U, xc, yb + vh / 2, mw2, vh, () => this.abrirConquistas(0), 0xd8c8a8);
+      U(this.add.text(xc, yb + vh / 2 - 8, 'Conquistas', TXT(16, '#ffd84a')).setOrigin(0.5));
+      U(this.add.text(xc, yb + vh / 2 + 10, '★ ' + nConq + ' de ' + CONQUISTAS.length, TXT(12, '#fff3d0')).setOrigin(0.5));
       yb += vh + 14;
       U(this.add.text(cxR, yb, 'Arraste o dedo na tela (celular) ou use WASD (PC).\nAs armas atacam sozinhas. Sobreviva até o ' + (E.fase === 2 ? 'Mapinguari!' : 'Boitatá!'), TXT(dois ? 12 : 14, '#c9d6ea')).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(dois ? larg : w - 30));
       objs.forEach(o => o.setDepth(950));
@@ -1132,7 +1273,7 @@
       if (this.mode !== 'start') return;
       if (!forcar && !((this.escolha.fase === 1 || fase2Liberada(this.vila)) && heroiLiberado(this.vila, this.escolha.heroi))) return;
       this.closePanel(); this.mode = 'play';
-      const s = SOM(); if (s) { s.init(); s.iniciarMusica(); s.abafar(false); }
+      const s = SOM(); if (s) { s.init(); if (s.estiloMusica) s.estiloMusica(this.S.fase); s.iniciarMusica(); s.abafar(false); }
     }
 
     showLevelUp() {
@@ -1155,20 +1296,34 @@
 
     showEnd() {
       const S = this.S, t = Math.floor(S.t);
-      const venceu = S.state === 'win';
+      const venceu = S.state === 'win', semFim = S.semFim != null;
       this.mode = 'end'; this.joy.active = false;
       const armas = Object.entries(S.weapons).map(([k, w]) => w.lvl > WEAPONS[k].max ? LM.nomeArma(k, w) + ' ★' : WEAPONS[k].name + ' ' + w.lvl).join(', ');
-      const ganho = LM.moedasDaPartida(S);
-      if (!this.moedasGuardadas) {
-        this.moedasGuardadas = true; this.vila.moedas += ganho;
-        if (venceu) { this.vila.venceu = this.vila.venceu || {}; this.vila.venceu[S.fase] = true; }
-        if (venceu && S.dif === 'brava') { this.vila.bravas = Object.assign({}, this.vila.bravas, { [S.fase]: true }); }
-        salvarVila(this.vila);
+      const ganho = this.guardarResultado(), total = this.moedasDadas;
+      const relogio = x => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
+      const difTxt = S.dif !== 'normal' ? ' (noite ' + LM.DIFICULDADES[S.dif].nome.toLowerCase() + ')' : '';
+      let titulo, linhaExtra = '';
+      if (venceu) titulo = 'Você sobreviveu à noite!';
+      else if (semFim) {
+        const d = S.t - S.semFim, rec = (this.vila.recordes || {})[S.fase] || 0;
+        titulo = 'A mata te alcançou!';
+        linhaExtra = `\nModo sem fim: ${relogio(d)}${this.novoRecorde ? '  NOVO RECORDE!' : '  (recorde ' + relogio(rec) + ')'}`;
+      } else titulo = 'A noite venceu...';
+      const botoes = [];
+      if (venceu) {
+        const rec = (this.vila.recordes || {})[S.fase];
+        botoes.push({ title: 'Continuar na mata', text: 'Modo sem fim: a noite fica cada vez mais pesada' + (rec ? ' (recorde ' + relogio(rec) + ')' : ''), destaque: true, cb: () => this.continuarSemFim() });
       }
-      this.painel = this.makePanel(venceu ? 'Você sobreviveu à noite!' : 'A noite venceu...',
-        `Tempo: ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}   Nível: ${S.player.level}   Abates: ${S.kills}\nArmas: ${armas}\nMoedas: +${ganho}${S.dif !== 'normal' ? ' (noite ' + LM.DIFICULDADES[S.dif].nome.toLowerCase() + ')' : ''}  (você tem ${this.vila.moedas})`,
-        [{ title: 'Jogar de novo', text: '', cb: () => this.scene.restart() },
-         { title: 'Ir para a Vila', text: '', cb: () => { window.__lmAbrirVila = true; this.scene.restart(); } }]);
+      botoes.push({ title: 'Jogar de novo', text: '', cb: () => this.scene.restart() },
+        { title: 'Ir para a Vila', text: '', cb: () => { window.__lmAbrirVila = true; this.scene.restart(); } });
+      this.painel = this.makePanel(titulo,
+        `Tempo: ${relogio(t)}   Nível: ${S.player.level}   Abates: ${S.kills}\nArmas: ${armas}\nMoedas: +${semFim ? total : ganho}${difTxt}  (você tem ${this.vila.moedas})${linhaExtra}`,
+        botoes);
+    }
+    continuarSemFim() {
+      if (!LM.continuarSemFim(this.S)) return;
+      this.closePanel(); this.endAt = 0; this.mode = 'play';
+      const s = SOM(); if (s) { s.init(); s.abafar(false); }
     }
 
     // ---------- loop ----------
@@ -1193,6 +1348,11 @@
         // um instante para ver o brilho de subir de nível antes do painel
         if (!this.nivelAt) this.nivelAt = time + 380;
         if (time >= this.nivelAt) { this.nivelAt = 0; this.showLevelUp(); }
+      }
+      if (this.mode === 'play' && S.state === 'play' && S.t >= this.proxConq) {
+        this.proxConq = S.t + 1;
+        this.conferirConquistas(S);
+        this.dicasDaPrimeiraNoite();
       }
       if ((S.state === 'dead' || S.state === 'win') && this.mode === 'play') {
         if (!this.endAt) this.endAt = time + (S.state === 'dead' ? 1600 : 900);

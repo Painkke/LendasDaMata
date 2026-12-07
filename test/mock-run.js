@@ -184,6 +184,22 @@ for (let seed = 1; seed <= 3; seed++) {
     if (!lido || lido.v.moedas !== 777 || lido.e.dif !== 'brava') { fails++; console.log('código de progresso falhou'); }
     if (ctx.LM_CODIGO.lerCodigo(cod.replace('LM1-e', 'LM1-f'))) { fails++; console.log('código estragado passou'); }
     const Sb = ctx.LM.createGame(1, {}, { dif: 'brava' }); Sb.moedas = 10;
+    // conquistas, vitória com modo sem fim e dicas
+    for (const [w, h] of [[360, 640], [740, 340], [1920, 900]]) { sc3.scale.width = w; sc3.scale.height = h; sc3.abrirConquistas(0); sc3.abrirConquistas(1); sc3.abrirConquistas(5); }
+    const sc4 = new SceneCls(); sc4.preload(); sc4.create(); sc4.scale.width = 390; sc4.scale.height = 800;
+    sc4.vila.tutorial = false; sc4.vila.venceu = {}; sc4.startPlay(true);
+    let tt = 0; for (let i = 0; i < 60 * 20; i++) { tt += 16.7; sc4.update(tt, 16.7); if (sc4.mode === 'levelup' || (sc4.painel && sc4.mode === 'play')) { if (sc4.S.state === 'levelup') sc4.escolher(0); } }
+    const dicas = Object.keys(sc4.dicasVistas || {});
+    sc4.S.state = 'win'; sc4.S.stats.matintaRapida = true; const m0 = sc4.vila.moedas; sc4.mode = 'play'; sc4.showEnd();
+    if (!sc4.vila.conq.rio || !sc4.vila.conq.matinta) { fails++; console.log('conquistas não marcaram', JSON.stringify(sc4.vila.conq)); }
+    sc4.continuarSemFim();
+    if (sc4.S.state !== 'play' || sc4.mode !== 'play' || sc4.S.semFim == null) { fails++; console.log('modo sem fim não continuou'); }
+    sc4.S.player.hp = 1e9; sc4.S.player.maxHp = 1e9;
+    for (let i = 0; i < 60 * 200; i++) { tt += 16.7; sc4.update(tt, 16.7); if (sc4.S.state === 'levelup') sc4.escolher(0); }
+    const durou = sc4.S.t - sc4.S.semFim, chefes = sc4.S.enemies.filter(e => e.kind === 'matinta').length;
+    sc4.S.player.hp = 0; sc4.S.state = 'dead'; sc4.mode = 'play'; sc4.showEnd();
+    if (!sc4.vila.recordes || !(sc4.vila.recordes[sc4.S.fase] >= 190) || !sc4.vila.conq.semfim) { fails++; console.log('recorde/conquista do modo sem fim falhou', JSON.stringify(sc4.vila.recordes)); }
+    console.log('conquistas e sem fim: ok, dicas vistas', dicas.join(','), '| sem fim', Math.round(durou), 's, matintas vivas', chefes, '| moedas', m0, '->', sc4.vila.moedas);
     console.log('dificuldade e código: ok, código com', cod.length, 'letras, 10 moedas na brava =', ctx.LM.moedasDaPartida(Sb));
   }
 }
