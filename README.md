@@ -2,6 +2,8 @@
 
 Survivors-like de folclore amazônico, feito em Phaser 3. Tem duas fases (**Beira do Rio** e **Mata Fechada**) e duas heroínas (**Pescadora** e **Dançarina de carimbó**), em versão de protótipo.
 
+**Jogue:** [página no itch.io](https://lendas-da-mata.itch.io/lendas-da-mata) · [app (GitHub Pages)](https://painkke.github.io/LendasDaMata/)
+
 ## O que já tem
 
 - A Pescadora anda (WASD ou setas no PC; no celular é só arrastar o dedo) e as armas atacam sozinhas.
