@@ -45,11 +45,12 @@ Cada lugar guarda o progresso separado (localStorage). O código de progresso le
 
 ## Pendências
 
-1. **Luz de Jaci ainda forte** (já recebeu um corte: alcance 320, recarga 3,6 s / 2,9 s, dano 20 +9, área 35, nível 6 +1 raio). Rafael testou e acha forte. Dar opções antes de mexer de novo.
-2. **Aviso de conquista** tapa o título da tela de vitória (fica em y=92 em `avisoConquista`, no `src/game.js`).
-3. **Divulgação**: Rafael vai gravar gameplay no celular; montar vídeo curto (20 a 30 s) e posts no X com o link do itch.io. Já existem: capa 630x500, banner 960x280, imagem larga 1200x675, 7 telas.
-4. **Página do itch.io**: falta aplicar as cores do tema (BG #0b100c, BG2 #16201a, Text #e8e0c8, Link #ffd84a, Button #c8701a) e o banner no Edit theme da página do jogo.
-5. **Artes novas** (Fase 3, os outros três moradores da Vila) só quando houver créditos no SpriteCook (acabaram).
+Feito em 09/12/2026: Luz de Jaci com área menor (28 +8, nível 6 = 36; Lua Cheia mantida em 64, de propósito, para valer a pena chegar na lendária) e aviso de conquista na tela de fim aparecendo abaixo dos botões. Rafael ainda vai testar a Jaci.
+
+
+1. **Divulgação**: Rafael vai gravar gameplay no celular; montar vídeo curto (20 a 30 s) e posts no X com o link do itch.io. Já existem: capa 630x500, banner 960x280, imagem larga 1200x675, 7 telas.
+2. **Página do itch.io**: falta aplicar as cores do tema (BG #0b100c, BG2 #16201a, Text #e8e0c8, Link #ffd84a, Button #c8701a) e o banner no Edit theme da página do jogo.
+3. **Artes novas** (Fase 3, os outros três moradores da Vila) só quando houver créditos no SpriteCook (acabaram).
 
 ## Publicar uma versão nova (resumo)
 
