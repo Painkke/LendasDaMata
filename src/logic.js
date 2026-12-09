@@ -209,7 +209,7 @@
       evo: { passive: 'cuia', name: 'Lua Cheia', text: '+3 raios maiores, com +18 de dano' },
       cd: l => (l >= 5 ? 2.9 : 3.6),                              // mais lenta (antes 2.8 e 2.2)
       dmg: l => 20 + (l >= 4 ? 9 : 0) + (l >= 7 ? 18 : 0),        // menos dano (antes 28, +12, +20)
-      r: l => 35 + (l >= 3 ? 11 : 0) + (l >= 7 ? 18 : 0),        // área menor (antes 42, +14, +20)
+      r: l => (l >= 7 ? 64 : 28 + (l >= 3 ? 8 : 0)),             // área menor (antes 35 +11; antes disso 42 +14); Lua Cheia mantém 64
       count: l => 2 + (l >= 2 ? 1 : 0) + (l >= 5 ? 1 : 0) + (l >= 6 ? 1 : 0) + (l >= 7 ? 3 : 0),   // nível 6: +1 raio (antes +2)
     },
     curupira: {

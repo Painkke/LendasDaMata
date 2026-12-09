@@ -614,6 +614,7 @@
         y += ch + (compacto ? 8 : 12);
       });
       objs.forEach(o => o.setDepth(950));      // por cima do cartão de cinema, por baixo dos botões de som e pausa
+      P.fimY = y;                              // onde acabam os botões (o aviso de conquista vai logo abaixo)
       return P;
     }
     closePanel() { if (this.painel) { this.painel.objs.forEach(o => o.destroy()); this.painel = null; this.anims.resumeAll(); if (SOM()) SOM().abafar(false); } }
@@ -633,8 +634,11 @@
       novas.forEach((c, i) => this.time.delayedCall(i * 2600, () => this.avisoConquista(c)));
     }
     avisoConquista(c) {
-      const w = this.scale.width, U = o => this.addU(o).setDepth(990);
-      const cw = Math.min(340, w - 24), x = w / 2, y = 92;
+      const w = this.scale.width, h = this.scale.height, U = o => this.addU(o).setDepth(990);
+      // na tela de fim de partida o título fica em cima: o aviso vai embaixo dos botões (ou no rodapé, se não couber)
+      const fimY = this.mode === 'end' && this.painel && this.painel.fimY;
+      const y = fimY ? (fimY + 62 <= h ? fimY + 30 : h - 32) : 92;
+      const cw = Math.min(340, w - 24), x = w / 2;
       const fundo = U(this.add.rectangle(x, y, cw, 54, 0x2a1a10, 0.95).setStrokeStyle(2, 0xffd84a, 1));
       const t1 = U(this.add.text(x, y - 12, '★ Conquista: ' + c.nome, TXT(16, '#ffd84a')).setOrigin(0.5));
       const t2 = U(this.add.text(x, y + 12, '+' + c.moedas + ' moedas', TXT(13, '#fff3d0')).setOrigin(0.5));
