@@ -32,6 +32,8 @@ Cada lugar guarda o progresso separado (localStorage). O código de progresso le
 - `assets/`: artes do SpriteCook. `spritecook-assets.json`: ids das artes.
 - `node build.mjs` → `dist/index.html` (arquivo único, imagens embutidas, ~2 MB).
 - Testes: `test/mock-run.js` (Phaser falso, roda telas em 6 tamanhos, Vila, conquistas, modo sem fim), `test/estoque.js`, `test/armas.js`, `test/chefe.js`, `test/chefe2.js`, `test/sim-esperto.js` (robô; ruim para medir equilíbrio). Rodar os três primeiros antes de publicar.
+- `divulgacao/`: capa do itch.io (630x500), banner (960x280), imagem larga para posts (1200x675), 7 telas (1600x900) e 24 s de cada música em mp3.
+- Ferramentas extras em `tools/`: `medir-armas.js` (força de cada arma sozinha), `medir-chefe.js` (tempo para derrubar o Mapinguari), `gravar-musicas.js` (grava as músicas em WAV) e `montar-teste.mjs` (página de teste com moedas e o jogo numa caixa de celular).
 - Gancho de teste no jogo publicado: `window.postMessage({lmTeste:{vida, ima, armas, passivas, ir, seg, escolha, chefeVida}})` monta uma cena (útil para tirar prints de divulgação).
 
 ## Como o Rafael gosta de trabalhar
@@ -48,7 +50,7 @@ Cada lugar guarda o progresso separado (localStorage). O código de progresso le
 Feito em 09/12/2026: Luz de Jaci com área menor (28 +8, nível 6 = 36; Lua Cheia mantida em 64, de propósito, para valer a pena chegar na lendária) e aviso de conquista na tela de fim aparecendo abaixo dos botões. Rafael ainda vai testar a Jaci.
 
 
-1. **Divulgação**: Rafael vai gravar gameplay no celular; montar vídeo curto (20 a 30 s) e posts no X com o link do itch.io. Já existem: capa 630x500, banner 960x280, imagem larga 1200x675, 7 telas.
+1. **Divulgação**: Rafael vai gravar gameplay no celular; montar vídeo curto (20 a 30 s) e posts no X com o link do itch.io. Os arquivos já prontos estão em `divulgacao/`.
 2. **Página do itch.io**: falta aplicar as cores do tema (BG #0b100c, BG2 #16201a, Text #e8e0c8, Link #ffd84a, Button #c8701a) e o banner no Edit theme da página do jogo.
 3. **Artes novas** (Fase 3, os outros três moradores da Vila) só quando houver créditos no SpriteCook (acabaram).
 
