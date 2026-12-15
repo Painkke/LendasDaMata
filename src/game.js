@@ -861,7 +861,7 @@
     }
 
     // ---------- cartão da fase: paisagem, eventos da noite e a heroína ----------
-    abrirCartao(f) { this.mode = 'cartao'; this.cartaoFase = f; this.cartaoHeroi = this.escolha.heroi; this.cartaoDif = this.escolha.dif || 'normal'; this.clique(); this.painel = this.makeCartaoFase(); }
+    abrirCartao(f) { this.mode = 'cartao'; this.cartaoFase = f; this.cartaoComprar = null; this.cartaoHeroi = this.escolha.heroi; this.cartaoDif = this.escolha.dif || 'normal'; this.clique(); this.painel = this.makeCartaoFase(); }
     makeCartaoFase() {
       const f = this.cartaoFase, { objs, U } = this.tela(0.92), w = this.scale.width, h = this.scale.height;
       const P = { objs, rebuild: () => { this.painel = this.makeCartaoFase(); } };
@@ -911,7 +911,14 @@
       const hh = curto ? 84 : baixo ? 104 : alto ? Phaser.Math.Clamp((h - topo) * 0.21, 124, 190) : Math.min(160, Math.max(118, h * 0.19));
       ks.forEach((k, i) => {
         const x = w / 2 + (i - (ks.length - 1) / 2) * (hw + 12), lib = heroiLiberado(this.vila, k), sel = this.cartaoHeroi === k, H = LM.HEROIS[k];
-        this.madeira(U, x, y + hh / 2, hw, hh, lib ? () => { this.cartaoHeroi = k; this.clique(); this.painel.rebuild(); } : null, sel ? 0xffd36a : lib ? null : 0x8a8a8a);
+        // heroína trancada: dá para comprar aqui mesmo (1º toque pede confirmação, 2º compra e já escolhe)
+        const daCompra = !lib && H.preco && this.vila.moedas >= H.preco, confirmando = daCompra && this.cartaoComprar === k;
+        const toque = lib ? () => { this.cartaoComprar = null; this.cartaoHeroi = k; this.clique(); this.painel.rebuild(); }
+          : daCompra ? () => {
+            if (!confirmando) { this.cartaoComprar = k; this.clique(); this.painel.rebuild(); return; }
+            this.cartaoComprar = null; this.cartaoHeroi = k; this.comprarHeroi(k);
+          } : null;
+        this.madeira(U, x, y + hh / 2, hw, hh, toque, sel ? 0xffd36a : lib ? null : confirmando ? 0xffe2a0 : daCompra ? null : 0x8a8a8a);
         if (sel) U(this.add.image(x, y + hh * 0.45, 'brilho').setTint(0xffd84a).setBlendMode(Phaser.BlendModes.ADD).setScale(hh / 40).setAlpha(0.35));
         const c = this.sheets[k + '_parada'];
         if (c) {
@@ -920,7 +927,7 @@
           if (sel) sp.play('a_' + k + '_parada'); else if (!lib) sp.setTint(0x6a6a7a);
         }
         U(this.add.text(x, y + hh - 30, H.nome, TXT(13, lib ? '#ffffff' : '#c0c0c0')).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(hw - 10));
-        U(this.add.text(x, y + hh - 14, lib ? (sel ? 'ESCOLHIDA' : 'toque para escolher') : H.preco + ' moedas na Vila', TXT(11, sel ? '#ffd84a' : lib ? '#c9d6ea' : '#f1b080')).setOrigin(0.5, 0));
+        U(this.add.text(x, y + hh - 14, lib ? (sel ? 'ESCOLHIDA' : 'toque para escolher') : confirmando ? 'Toque de novo para comprar' : daCompra ? 'Comprar: ' + H.preco + ' moedas' : H.preco + ' moedas (você tem ' + this.vila.moedas + ')', TXT(11, sel ? '#ffd84a' : lib ? '#c9d6ea' : daCompra ? '#ffd84a' : '#f1b080')).setOrigin(0.5, 0));
       });
       y += hh + (curto ? 8 : 12);
       // dificuldade da noite: três botões lado a lado
