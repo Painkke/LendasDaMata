@@ -3778,7 +3778,9 @@
       const baixo = this.addU(this.add.rectangle(0, h, w, faixa, 0x000000, 0.92).setOrigin(0).setDepth(900));
       const tam = Math.min(54, w / 8);
       const t1 = this.addU(this.add.text(w / 2 - 60, h * 0.44, titulo, TXT(tam, cor)).setOrigin(0.5).setDepth(901).setAlpha(0).setShadow(0, 4, '#000000', 0, true, true));
+      if (t1.width > w - 24) t1.setScale((w - 24) / t1.width);   // celular em pé: título comprido encolhe em vez de cortar nas bordas
       const t2 = this.addU(this.add.text(w / 2 + 60, h * 0.44 + tam * 0.85, frase, TXT(16, '#f1e3c2')).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(w - 40).setDepth(901).setAlpha(0));
+      if (t2.width > w - 16) t2.setScale((w - 16) / t2.width);
       const linha = this.addU(this.add.rectangle(w / 2, h * 0.44 + tam * 0.6, 0, 3, parseInt(cor.slice(1), 16), 1).setDepth(901));
       this.cartaoObjs = [cima, baixo, t1, t2, linha];
       this.tweens.add({ targets: cima, y: 0, duration: 260, ease: 'Quad.Out' });
