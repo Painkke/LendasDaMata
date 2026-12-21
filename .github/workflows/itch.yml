@@ -5,7 +5,7 @@ name: Publicar no itch.io
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'assets/**', 'index.html', 'build.mjs']
+    paths: ['src/**', 'assets/**', 'index.html', 'build.mjs', '.github/workflows/itch.yml']
   workflow_dispatch:
 
 concurrency:
