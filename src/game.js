@@ -1100,8 +1100,10 @@
         im.setScale(Math.min(46, bw * 0.17) / Math.max(im.width, im.height));
       });
       // nome
-      U(this.add.text(cx, top + bh + 4, L.nome + ' · ' + L.quem, TXT(14, '#ffffff')).setOrigin(0.5, 0).setPadding(6, 2, 6, 3).setBackgroundColor('#140c08cc'));
-      U(this.add.text(cx, top + bh + 22, L.sub, TXT(11, '#ffd84a')).setOrigin(0.5, 0));
+      const tn = U(this.add.text(cx, top + bh + 4, L.nome + ' · ' + L.quem, TXT(14, '#ffffff')).setOrigin(0.5, 0).setPadding(6, 2, 6, 3).setBackgroundColor('#140c08cc'));
+      if (tn.width > bw - 2) tn.setScale((bw - 2) / tn.width);   // celular em pé: o nome não passa da barraca
+      const ts = U(this.add.text(cx, top + bh + 22, L.sub, TXT(11, '#ffd84a')).setOrigin(0.5, 0));
+      if (ts.width > bw - 2) ts.setScale((bw - 2) / ts.width);
       const alvo = U(this.add.rectangle(cx, top + (bh + 34) / 2, bw, bh + 34, 0x000000, 0.001).setInteractive({ useHandCursor: true }));
       alvo.on('pointerover', () => g.setAlpha(0.85)); alvo.on('pointerout', () => g.setAlpha(1));
       alvo.on('pointerdown', (p, lx, ly, ev) => { ev && ev.stopPropagation(); this.abrirBarraca(k); });
