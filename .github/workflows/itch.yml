@@ -1,0 +1,38 @@
+# Envia o jogo para o itch.io sozinho a cada atualização no main.
+# Precisa do segredo BUTLER_API_KEY no repositório (itch.io > Settings > API keys).
+name: Publicar no itch.io
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'assets/**', 'index.html', 'build.mjs']
+  workflow_dispatch:
+
+concurrency:
+  group: itch
+  cancel-in-progress: true
+
+jobs:
+  itch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Montar o jogo
+        run: node build.mjs
+      - name: Testes rápidos
+        run: |
+          node test/estoque.js
+          node test/armas.js
+      - name: Baixar o butler (ferramenta oficial do itch.io)
+        run: |
+          curl -L -o butler.zip https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
+          unzip -q butler.zip -d butler && chmod +x butler/butler
+      - name: Enviar para o itch.io
+        env:
+          BUTLER_API_KEY: ${{ secrets.BUTLER_API_KEY }}
+        run: |
+          if [ -z "$BUTLER_API_KEY" ]; then echo "Falta o segredo BUTLER_API_KEY"; exit 1; fi
+          ./butler/butler push dist lendas-da-mata/lendas-da-mata:html --userversion "$(date -u +%Y%m%d%H%M)-${GITHUB_SHA::7}"
