@@ -1087,7 +1087,7 @@
       let npc;
       if (this.textures.exists('img_' + k)) { npc = U(this.add.image(cx, balcao + alt * 0.42, 'img_' + k).setOrigin(0.5, 1)); npc.setScale(alt / npc.height); }
       else if (this.textures.exists('npc_' + k)) npc = U(this.add.image(cx, balcao + alt * 0.42, 'npc_' + k).setOrigin(0.5, 1).setScale(alt / 24));
-      if (npc) this.tweens.add({ targets: npc, y: npc.y - 2, duration: 900 + Math.random() * 400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
+      if (npc) this.respirar(npc);
       // balcão com mercadoria
       const g2 = U(this.add.graphics());
       g2.fillStyle(0x7a4a22, 1).fillRect(x0 + 4, balcao, bw - 8, bh - (balcao - top));
@@ -1108,6 +1108,12 @@
     }
 
     // ---------- dentro da barraca: o que o morador vende ----------
+    // morador "vivo" sem animação gerada: respira (estica e encolhe de leve a partir dos pés) e, ao abrir a loja, faz um balanço de cumprimento
+    respirar(im, cumprimenta) {
+      const sx = im.scaleX, sy = im.scaleY, d = 1500 + Math.random() * 600;
+      this.tweens.add({ targets: im, scaleY: sy * 1.025, scaleX: sx * 0.992, duration: d, yoyo: true, repeat: -1, ease: 'Sine.InOut', delay: Math.random() * 800 });
+      if (cumprimenta) { im.setAngle(-6); this.tweens.add({ targets: im, angle: 0, duration: 650, ease: 'Back.Out' }); }
+    }
     abrirBarraca(k) { this.mode = 'vila'; this.lojaAberta = k; this.clique(); this.painel = this.makeBarraca(); }
     makeBarraca() {
       const k = this.lojaAberta, L = LOJAS[k], { objs, U } = this.tela(0.9), w = this.scale.width, h = this.scale.height;
@@ -1117,7 +1123,7 @@
       const y0 = y;
       // morador falando
       const rh = alto ? Math.min(150, h * 0.19) : Math.min(110, h * 0.15);
-      if (this.textures.exists('img_' + k)) { const im = U(this.add.image(x0 + rh * 0.4, y + rh, 'img_' + k).setOrigin(0.5, 1)); im.setScale(rh / im.height); }
+      if (this.textures.exists('img_' + k)) { const im = U(this.add.image(x0 + rh * 0.4, y + rh, 'img_' + k).setOrigin(0.5, 1)); im.setScale(rh / im.height); this.respirar(im, true); }
       else if (this.textures.exists('npc_' + k)) U(this.add.image(x0 + rh * 0.4, y + rh, 'npc_' + k).setOrigin(0.5, 1).setScale(rh / 24));
       const bx = x0 + rh * 0.85;
       const nm = U(this.add.text(bx, y + 2, L.nome + ' · ' + L.quem, TXT(20, '#ffd84a'))), cabe = x0 + cw - bx - 4;
