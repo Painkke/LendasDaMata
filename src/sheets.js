@@ -58,6 +58,9 @@
     saia_roda:  { src: 'assets/saia_roda.png',  scale: 1 },
     mapa:       { src: 'assets/mapa.png',       scale: 1 },
     benzedeira: { src: 'assets/benzedeira.png', scale: 1 },
+    ferreiro:   { src: 'assets/ferreiro.png',   scale: 1 },
+    costureira: { src: 'assets/costureira.png', scale: 1 },
+    erveira:    { src: 'assets/erveira.png',    scale: 1 },
     tronco:     { src: 'assets/tronco.png',     scale: 1.2 },
     // armas e bênçãos novas
     dardo:          { src: 'assets/dardo.png',          scale: 0.75 },

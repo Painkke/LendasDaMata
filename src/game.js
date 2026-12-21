@@ -1085,7 +1085,7 @@
       // morador
       const alt = (balcao - top - teto) * 1.25;
       let npc;
-      if (k === 'benzedeira' && this.textures.exists('img_benzedeira')) npc = U(this.add.image(cx, balcao + alt * 0.42, 'img_benzedeira').setOrigin(0.5, 1).setScale(alt / 161));
+      if (this.textures.exists('img_' + k)) { npc = U(this.add.image(cx, balcao + alt * 0.42, 'img_' + k).setOrigin(0.5, 1)); npc.setScale(alt / npc.height); }
       else if (this.textures.exists('npc_' + k)) npc = U(this.add.image(cx, balcao + alt * 0.42, 'npc_' + k).setOrigin(0.5, 1).setScale(alt / 24));
       if (npc) this.tweens.add({ targets: npc, y: npc.y - 2, duration: 900 + Math.random() * 400, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
       // balcão com mercadoria
@@ -1117,7 +1117,7 @@
       const y0 = y;
       // morador falando
       const rh = alto ? Math.min(150, h * 0.19) : Math.min(110, h * 0.15);
-      if (k === 'benzedeira' && this.textures.exists('img_benzedeira')) U(this.add.image(x0 + rh * 0.4, y + rh, 'img_benzedeira').setOrigin(0.5, 1).setScale(rh / 161));
+      if (this.textures.exists('img_' + k)) { const im = U(this.add.image(x0 + rh * 0.4, y + rh, 'img_' + k).setOrigin(0.5, 1)); im.setScale(rh / im.height); }
       else if (this.textures.exists('npc_' + k)) U(this.add.image(x0 + rh * 0.4, y + rh, 'npc_' + k).setOrigin(0.5, 1).setScale(rh / 24));
       const bx = x0 + rh * 0.85;
       const nm = U(this.add.text(bx, y + 2, L.nome + ' · ' + L.quem, TXT(20, '#ffd84a'))), cabe = x0 + cw - bx - 4;

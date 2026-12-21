@@ -416,6 +416,27 @@
       "arquivo": "assets/benzedeira.png",
       "nota": "Vó Benedita, moradora da Vila",
       "sha12": "04596f0f0fe6"
+    },
+    {
+      "label": "ferreiro",
+      "asset_id": "9969545c-6bf8-48b4-b1bf-7e79cffa7f99",
+      "tamanho": "156x156",
+      "sha12": "7ca84686bbc6",
+      "nota": "morador da Vila (retrato da barraca)"
+    },
+    {
+      "label": "costureira",
+      "asset_id": "ad705c73-11c8-4802-b959-8e431860253f",
+      "tamanho": "164x164",
+      "sha12": "597b301c0e5f",
+      "nota": "morador da Vila (retrato da barraca)"
+    },
+    {
+      "label": "erveira",
+      "asset_id": "862b24b8-6160-40bb-95a3-c84b90da3606",
+      "tamanho": "164x164",
+      "sha12": "6a8f2631c4da",
+      "nota": "morador da Vila (retrato da barraca)"
     }
   ],
   "animacoes": [
