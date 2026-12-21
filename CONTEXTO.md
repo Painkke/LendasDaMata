@@ -18,7 +18,7 @@ Leia este arquivo antes de mexer no jogo. Ele resume o que existe, onde fica cad
 
 | Onde | Link | Como atualizar |
 |---|---|---|
-| itch.io | https://lendas-da-mata.itch.io/lendas-da-mata | Rafael envia o zip com `index.html` (Edit game → Uploads, marcar "played in the browser"). Status: In development |
+| itch.io | https://lendas-da-mata.itch.io/lendas-da-mata | Automático: a cada push no main que mexa em `src/`, `assets/`, `index.html` ou `build.mjs`, o GitHub Actions (`.github/workflows/itch.yml`) monta, testa e envia com o butler para o canal `html` (segredo `BUTLER_API_KEY` no repositório). Status: In development |
 | App (GitHub Pages) | https://painkke.github.io/LendasDaMata/ | `node tools/montar-app.mjs` gera `docs/`; commit e push na `main` |
 | Link do Claude (artefato público) | https://claude.ai/artifact/8NzaiZV3jyzYcPQ3KmWUDm | publicar `dist/index.html` no artefato (slug 3bc21356-883c-4df4-8769-414e21c66638, é público: shared_live "public") |
 
@@ -52,11 +52,11 @@ Feito em 09/12/2026: Luz de Jaci com área menor (28 +8, nível 6 = 36; Lua Chei
 
 1. **Divulgação**: Rafael vai gravar gameplay no celular; montar vídeo curto (20 a 30 s) e posts no X com o link do itch.io. Os arquivos já prontos estão em `divulgacao/`.
 2. **Página do itch.io**: falta aplicar as cores do tema (BG #0b100c, BG2 #16201a, Text #e8e0c8, Link #ffd84a, Button #c8701a) e o banner no Edit theme da página do jogo.
-3. **Artes novas** (Fase 3, os outros três moradores da Vila) só quando houver créditos no SpriteCook (acabaram).
+3. **Fase 3**: chefe escolhido pela enquete de 23/12 (Curupira, Anhangá ou Boto); conceitos do Muse em `referencias/chefes/`. Créditos do SpriteCook avulsos (682 em 21/12, divididos com outro projeto): mostrar o custo antes de gerar.
 
 ## Publicar uma versão nova (resumo)
 
 1. Editar em `src/`, rodar `node build.mjs` e os testes.
 2. Publicar `dist/index.html` no artefato público.
 3. `node tools/montar-app.mjs`, commit (autor "Claude", noreply@anthropic.com) e push.
-4. Mandar ao Rafael um zip só com `index.html` para ele atualizar o itch.io.
+4. O itch.io atualiza sozinho pelo GitHub Actions; conferir em github.com/Painkke/LendasDaMata/actions.
