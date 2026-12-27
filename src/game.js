@@ -1438,7 +1438,7 @@
       const t2 = this.addU(this.add.text(w / 2 + 60, h * 0.44 + tam * 0.85, frase, TXT(16, '#f1e3c2')).setOrigin(0.5, 0).setAlign('center').setWordWrapWidth(w - 40).setDepth(901).setAlpha(0));
       if (t2.width > w - 16) t2.setScale((w - 16) / t2.width);
       const linha = this.addU(this.add.rectangle(w / 2, h * 0.44 + tam * 0.6, 0, 3, parseInt(cor.slice(1), 16), 1).setDepth(901));
-      this.cartaoObjs = [cima, baixo, t1, t2, linha];
+      const meus = this.cartaoObjs = [cima, baixo, t1, t2, linha];
       this.tweens.add({ targets: cima, y: 0, duration: 260, ease: 'Quad.Out' });
       this.tweens.add({ targets: baixo, y: h - faixa, duration: 260, ease: 'Quad.Out' });
       this.tweens.add({ targets: t1, x: w / 2, alpha: 1, duration: 380, delay: 120, ease: 'Back.Out' });
@@ -1446,7 +1446,7 @@
       this.tweens.add({ targets: linha, width: Math.min(360, w - 60), duration: 420, delay: 200, ease: 'Quad.Out' });
       this.tweens.add({ targets: [t1, t2, linha], alpha: 0, delay: 2500, duration: 400 });
       this.tweens.add({ targets: cima, y: -faixa, delay: 2600, duration: 300 });
-      this.tweens.add({ targets: baixo, y: h, delay: 2600, duration: 300, onComplete: () => { this.cartaoObjs.forEach(o => o.destroy()); this.cartaoObjs = null; } });
+      this.tweens.add({ targets: baixo, y: h, delay: 2600, duration: 300, onComplete: () => { if (this.cartaoObjs !== meus) return; meus.forEach(o => o.destroy()); this.cartaoObjs = null; } });   // outro cartão já entrou no lugar: não mexe nele
     }
 
     // empurrão de zoom na câmera (entrada de chefe)
