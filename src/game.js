@@ -119,6 +119,7 @@
       this.hk = this.sheets[this.S.heroi + '_parada'] ? this.S.heroi : 'pescadora';   // de quem são as animações
       this.moedasDadas = 0; this.dicasVistas = {}; this.dicaObjs = null; this.proxConq = 0;
       this.plLock = null; this.endAt = 0;
+      this.rastros = null; this.escudo = null;      // desenhos da partida anterior: foram apagados junto com ela e precisam nascer de novo
       this.mode = 'start';
       this.paused = false;
       this.maps = { e: new Map(), p: new Map(), f: new Map(), x: new Map(), g: new Map(), o: new Map(), q: new Map() };
@@ -435,7 +436,7 @@
       this.tNivel.setPosition(10, 38);
       this.tAbates.setPosition(w - 102, 36);   // à esquerda dos botões de som e pausa
       this.tMoedas.setPosition(w - 102, 54);
-      this.tChefe.setPosition(w / 2, 52);
+      this.tChefe.setPosition(w / 2, w < 560 ? 84 : 52);     // celular em pé: embaixo da barra, para não bater nas moedas
       this.tBanner.setPosition(w / 2, h * 0.3).setWordWrapWidth(w - 40);
       this.btnPausa.setPosition(w - 8, 30);
       this.icoPausa.clear().fillStyle(0xffffff, 0.9).fillRect(w - 36, 40, 6, 20).fillRect(w - 24, 40, 6, 20);
